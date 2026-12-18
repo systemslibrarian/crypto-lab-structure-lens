@@ -255,8 +255,10 @@ try {
     const ran = testsRan(runner, r);
     if (ran < 1) {
       throw new Error(
-        `baseline for "${name}" ran ${ran} tests: the filter ${JSON.stringify(test)} matches nothing in ${file}, ` +
-          'so this mutant would be checked against a suite that never ran',
+        `baseline for "${name}" ran ${ran} tests: the filter ${JSON.stringify(test)} matched nothing in ${file}, ` +
+          'so this mutant would be checked against a suite that never ran.\n' +
+          `cwd: ${temporary}\nfile present: ${existsSync(join(temporary, file))}\n` +
+          `exit status: ${r.status}\n--- output ---\n${(r.stdout + r.stderr).slice(0, 4000)}`,
       );
     }
   }

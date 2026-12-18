@@ -14,6 +14,7 @@
  *     comes from h and its right side from rotating g.
  */
 import './styles.css';
+import { rebuild } from './structure/rebuild';
 import { equal, log2Norm, mul } from './ring/poly';
 import { nextPrime } from './ring/primes';
 import { secureRandom } from './ring/rand';
@@ -153,6 +154,68 @@ function times(n: number): string {
 let currentSeed = '';
 let currentGrids: Record<Family, FamilyMatrix> | null = null;
 
+function renderLevelTwo(): string {
+  return `<div role="group" id="level-2" aria-labelledby="level-title">
+    <h3 id="level-title">Level 2 · Can one column tell you the rest?</h3>
+    <p>Start with a polynomial’s coefficients, read down column 1. Multiplying by X shifts each
+    entry down one place. Since X<sup>n</sup> = −1, the bottom entry returns at the top with its sign reversed.
+    Predict the top of column 2 before you reveal it.</p>
+    <div class="controls">
+      ${selectField('rebuild-size', 'Degree n', [['4', '4'], ['8', '8']], '4')}
+      <button type="button" class="btn btn-primary" id="reveal-col">Reveal next column</button>
+      <button type="button" class="btn" id="edit-cell" disabled>Change one entry</button>
+      <button type="button" class="btn" id="restart-cols">Reset</button>
+    </div>
+    <div id="rebuild-grid"></div>
+    <p role="status" id="rebuild-note"></p>
+    <p>These signed integers show the pattern before modular reduction. We count coefficients
+    needed to describe a matrix directly. Actual public keys can also use seeds to regenerate
+    matrices, so this ratio does not predict key sizes.</p>
+    <p>Researchers ask whether the same symmetry can also save computational work.
+    This exercise checks a public pattern. It runs no quantum algorithm and gives no security estimate.
+    <a href="#ex-quantum">See the limits of the quantum result in Exhibit 5</a>.</p>
+  </div>`;
+}
+
+function wireLevelTwo(): void {
+  const size = byId<HTMLSelectElement>('rebuild-size');
+  const next = byId<HTMLButtonElement>('reveal-col');
+  const edit = byId<HTMLButtonElement>('edit-cell');
+  let shown = 1;
+  let changed = false;
+
+  function draw(): void {
+    const n = Number(size.value);
+    const a = Array.from({ length: n }, (_, i) => i + 1);
+    const { cells, matches } = rebuild(a, changed);
+    const done = shown === n;
+    next.disabled = done;
+    edit.disabled = !done;
+    edit.textContent = changed ? 'Restore entry' : 'Change one entry';
+    byId('rebuild-grid').innerHTML =
+      `<table><caption>Multiplication matrix · ${shown} of ${n} columns visible</caption><thead><tr>` +
+      a.map(j => `<th scope="col">${j}</th>`).join('') + '</tr></thead><tbody>' +
+      a.map((_, i) => '<tr>' + cells.map((col, j) => {
+        const { observed, expected } = col[i];
+        if (j >= shown) return '<td>?</td>';
+        if (observed !== expected) return `<td><strong>${observed}*</strong></td>`;
+        return `<td>${observed}</td>`;
+      }).join('') + '</tr>').join('') + '</tbody></table>';
+    byId('rebuild-note').textContent = !done
+      ? `Column ${shown} ends in ${cells[shown - 1][n - 1].observed}. What goes at the top of column ${shown + 1}?`
+      : changed
+        ? `${matches} of ${n*n} entries match. * Row 1, column 2 should be ${cells[1][0].expected}. To reproduce the edited matrix you must also record the exception.`
+        : `All ${matches} entries match independent polynomial multiplication. Only ${n} coefficients describe the full ${n} × ${n} matrix. Now change one entry.`;
+  }
+
+  function reset(): void { shown = 1; changed = false; draw(); }
+  size.addEventListener('change', reset);
+  next.addEventListener('click', () => { shown++; draw(); });
+  edit.addEventListener('click', () => { changed = !changed; draw(); });
+  byId('restart-cols').addEventListener('click', reset);
+  draw();
+}
+
 function renderGrids(): string {
   return section(
     'grids',
@@ -161,11 +224,12 @@ function renderGrids(): string {
     `Every lattice scheme publishes a matrix over Z_q that multiplies a short secret. Build all four from one seed at ` +
       `the same size, ${D} × ${D} mod ${Q}, and the difference is visible: how many of those ${fmt(D * D)} cells are ` +
       `<em>independent</em>. Click a cell to light every cell that copies the same number. ` +
-      `<strong>That reuse is the structure</strong> — it is what shrinks the key, and it is the thing cryptanalysis has ` +
-      `found purchase on.`,
+      `<strong>That reuse is the structure</strong>. It makes a compact description possible and gives researchers ` +
+      `a pattern to study. <a href="#level-2">Try Level 2: rebuild a matrix from one column</a>.`,
     `<div class="controls">` +
       selectField('gr-family', 'Family to inspect', FAMILIES.map((f) => [f, FAMILY_LABEL[f]] as const), 'module') +
       `</div><div class="controls"><button class="btn btn-primary" type="button" id="grids-run">Build all four from a fresh seed</button></div>`,
+    renderLevelTwo(),
   );
 }
 
@@ -856,6 +920,7 @@ function mount(): void {
     renderGrids() + renderRotations() + renderNorming() + renderFatigue() + renderQuantum() + renderAttack() + renderHonesty();
   byId('lecture-reading').innerHTML = readingSectionMarkup();
 
+  wireLevelTwo();
   byId('grids-run').addEventListener('click', () => void runGrids());
   byId('gr-family').addEventListener('change', () => {
     selectedCell = null;

@@ -474,3 +474,24 @@ test.describe('Exhibit 6 — the subfield attack', () => {
     await expect(page.locator('[data-verdict="attack-outcome"]')).toHaveCount(0);
   });
 });
+
+test('Level 2 reveals signed columns and isolates one changed entry', async ({ page }) => {
+  await page.goto('./#level-2');
+  for (const n of [4, 8]) {
+    await page.selectOption('#rebuild-size', String(n));
+    const top = page.locator('#rebuild-grid tbody tr').first().locator('td');
+    await expect(top.nth(1)).toHaveText('?');
+    for (let j = 1; j < n; j++) {
+      await page.click('#reveal-col');
+      await expect(top.nth(j)).toHaveText(String(j - 1 - n));
+    }
+    await expect(page.locator('#rebuild-note')).toContainText(`All ${n * n} entries`);
+    await page.click('#edit-cell');
+    await expect(top.nth(1)).toHaveText(`${1 - n}*`);
+    await expect(page.locator('#rebuild-note')).toContainText(`${n * n - 1} of ${n * n}`);
+    await page.click('#edit-cell');
+    await expect(top.nth(1)).toHaveText(String(-n));
+    await page.click('#restart-cols');
+    await expect(page.locator('#edit-cell')).toBeDisabled();
+  }
+});

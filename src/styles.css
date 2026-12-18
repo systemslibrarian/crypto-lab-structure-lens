@@ -684,3 +684,23 @@ tr.over-row td,
 tr.over-row th {
   color: var(--alarm);
 }
+
+#level-2 {
+  scroll-margin-top: 5rem;
+  border-top: 1px solid var(--border);
+  margin-top: 1.25rem;
+}
+#rebuild-grid table {
+  table-layout: fixed;
+  max-width: 32rem;
+  font-variant-numeric: tabular-nums;
+}
+#rebuild-grid :is(td, th) {
+  text-align: center;
+  padding: 0.4rem 0;
+}
+#rebuild-grid td:first-child, #rebuild-grid strong {
+  background: var(--raised);
+  color: var(--accent-live);
+  font-weight: bold;
+}

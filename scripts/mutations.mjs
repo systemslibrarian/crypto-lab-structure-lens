@@ -82,9 +82,13 @@ const MUTANTS = [
     'unit', 'src/structure/families.test.ts', 'sits far above Falcon'],
 
   // ── The attack: reduction, lattice, lift, referee ─────────────────────
-  ['LLL returns the unreduced basis', [['src/lattice/lll.ts',
-    'return { basis: engine.b, swaps: engine.swaps };',
-    'return { basis: basis.map((row) => [...row]), swaps: engine.swaps };']],
+  // Anchored in step(), not in the lllReduce wrapper: the page drives the
+  // engine directly (runFor, for the progress line), so a mutation to the
+  // wrapper never reaches the production bundle — which is what the
+  // build-must-change rule below catches.
+  ['LLL never swaps: the Lovasz condition is dropped (delta = 0)', [['src/lattice/lll.ts',
+    'if (this.deltaDen * lhs >= this.deltaNum * rhs) {',
+    'if (this.deltaDen * lhs >= 0n * this.deltaNum * rhs) {']],
     'unit', 'src/lattice/lll.test.ts', 'finds the planted shortest vector'],
   ['the LLL swap update flips the sign of t²', [['src/lattice/lll.ts',
     'this.D[k - 1] = (dm2 * dk + t * t) / dm1;',

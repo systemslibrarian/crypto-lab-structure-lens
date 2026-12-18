@@ -164,6 +164,12 @@ function build() {
  * is gone, or the recorded process is no longer alive. Never --bypass-lock,
  * which disables the check instead of tidying up after it.
  */
+/** Remove CSI sequences, which is all vitest and Playwright emit. */
+function stripAnsi(text) {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/\u001b\[[0-9;]*m/g, '');
+}
+
 function lockDir() {
   return join(temporary, '.vite-cache', 'lock');
 }
@@ -229,7 +235,13 @@ function owner(runner, file, name) {
  * count line and require at least one test to have run.
  */
 function testsRan(runner, result) {
-  const out = result.stdout + result.stderr;
+  // STRIP ANSI FIRST. GitHub Actions sets FORCE_COLOR, so on a runner vitest
+  // writes `Tests \x1b[22m \x1b[1m\x1b[32m1 passed`, and a regex expecting
+  // `Tests  1 passed` reads zero — a checker judging a mangled copy of the very
+  // line it exists to read. Locally, with no TTY, the colour is absent and the
+  // same regex matches, so this only ever fails in CI. Proven both ways:
+  // `FORCE_COLOR=3 node scripts/mutations.mjs --unit` must pass too.
+  const out = stripAnsi(result.stdout + result.stderr);
   if (runner === 'unit') {
     const m = /Tests\s+(\d+) passed/.exec(out);
     return m ? Number(m[1]) : 0;
@@ -280,7 +292,7 @@ try {
       // never saw, and that is the failure this rule exists to catch.
       if (build() === evidence.baselineArtifactSha256) throw new Error(`${name}: production build did not change`);
       const r = owner(runner, testFile, test);
-      const out = r.stdout + r.stderr;
+      const out = stripAnsi(r.stdout + r.stderr);
       const killed = r.status !== 0 && out.includes(test.slice(0, 30));
       if (!killed) throw new Error(`SURVIVED: ${name} — owner "${test}" stayed green\n${out.slice(-4000)}`);
       evidence.mutants.push({ name, files: [...originals.keys()], owner: test, killed: true });

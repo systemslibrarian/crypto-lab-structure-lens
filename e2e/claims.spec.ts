@@ -251,6 +251,7 @@ test.describe('Exhibit 4 — the fatigue point', () => {
       expect(ratio).toBeCloseTo(point / q, 1);
       await expect(page.locator('[data-verdict="below-fatigue"]')).toHaveAttribute('data-tone', 'ok');
       await expect(page.locator('[data-field="fatigue-ratio"]')).toContainText('below the threshold');
+      await expect(page.locator('[data-field="fatigue-ratio"]')).toHaveText(/^[0-9.]+× below the threshold$/);
     }
   });
 
@@ -265,6 +266,9 @@ test.describe('Exhibit 4 — the fatigue point', () => {
     await expect(page.locator('[data-verdict="below-fatigue"]')).toContainText('overstretched');
     await expect(page.locator('[data-field="scheme-q"]')).toHaveText('≈ 2^190');
     await expect(page.locator('[data-field="fatigue-ratio"]')).toContainText('above the threshold');
+    // A margin this large must read as a power of ten, not as a 50-digit float.
+    await expect(page.locator('[data-field="fatigue-ratio"]')).toHaveText(/^4\.2 × 10\^50 above the threshold$/);
+    await expect(page.locator('[data-field="fatigue-reading"]')).toContainText('10^50');
     await expect(page.locator('[data-field="fatigue-reading"]')).toContainText('the key really was recovered');
     // And the deployed sets must still read the other way in the same session.
     await page.locator('#fg-scheme').selectOption('Falcon-512');

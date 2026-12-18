@@ -1,6 +1,6 @@
 {
-  "recordedAt": "2026-12-18T10:25:30.931Z",
-  "baselineArtifactSha256": "74f00f5045a8b88b7e5b5929fd7f161d603cf085f5e567e7d1ddaefea9262b56",
+  "recordedAt": "2026-12-18T10:48:17.529Z",
+  "baselineArtifactSha256": "7b781d903874de078f382fe4309584f9938c596d839deb607865c4611f042c3e",
   "mutants": [
     {
       "name": "normDown squares instead of applying x -> -x",

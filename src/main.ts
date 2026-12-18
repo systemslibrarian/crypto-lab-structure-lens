@@ -131,6 +131,19 @@ function selectField(id: string, label: string, options: readonly (readonly [str
 const fmt = (n: number): string => n.toLocaleString('en-US');
 const fixed = (n: number, d = 1): string => n.toFixed(d);
 
+/**
+ * A multiplier, readable at any size. The overstretched instance sits about
+ * 4e50 times above its threshold, and `toFixed` renders that as a 50-digit
+ * decimal that tells a reader nothing.
+ */
+function times(n: number): string {
+  if (!Number.isFinite(n)) return '∞';
+  if (n < 1000) return `${fixed(n, 2)}×`;
+  const exponent = Math.floor(Math.log10(n));
+  const mantissa = n / Math.pow(10, exponent);
+  return `${fixed(mantissa, 1)} × 10^${exponent}`;
+}
+
 /* ------------------------------------------------------------------ */
 /* Exhibit 1 — four families, four public matrices                     */
 /* ------------------------------------------------------------------ */
@@ -520,7 +533,7 @@ function runFatigue(): void {
         [
           'margin',
           `<span data-field="fatigue-ratio">${
-            below ? `${fixed(ratio, 2)}× below the threshold` : `${fixed(1 / ratio, 0)}× above the threshold`
+            below ? `${times(ratio)} below the threshold` : `${times(1 / ratio)} above the threshold`
           }</span>`,
         ],
         ['note', esc(row.note)],
@@ -532,12 +545,12 @@ function runFatigue(): void {
       `<thead><tr><th scope="col">Degree n</th><th scope="col">Fatigue point q</th><th scope="col">Note</th></tr></thead>` +
       `<tbody>${curve}</tbody></table></div>` +
       (below
-        ? `<p data-field="fatigue-reading">A margin of ${fixed(ratio, 2)}× is not a proof of anything: the fatigue point is a ` +
+        ? `<p data-field="fatigue-reading">A margin of ${times(ratio)} is not a proof of anything: the fatigue point is a ` +
           `heuristic boundary fitted to experiments, and it moves with the secret distribution. What it does establish is that ` +
           `the overstretched results are <strong>conditional</strong>, and that these parameters sit on the safe side of that ` +
           `condition. Ducas and van Woerden say so themselves: their work does not contradict the concrete security of the ` +
           `NTRU candidate — it closes a pending question about a potential vulnerability.</p>`
-        : `<p data-field="fatigue-reading">This is the overstretched regime: q sits about ${fixed(1 / ratio, 0)}× above the ` +
+        : `<p data-field="fatigue-reading">This is the overstretched regime: q sits about ${times(1 / ratio)} above the ` +
           `threshold, and at those parameters the key really was recovered. Note what it took even so — reduction in dimension ` +
           `512 after norming down, about 120 hours single-threaded. <strong>The deployed parameter sets above are not in this ` +
           `regime</strong>, which is the comparison this exhibit exists to make.</p>`),

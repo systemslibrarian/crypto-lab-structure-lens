@@ -416,7 +416,9 @@ test.describe('Exhibit 7 — the subfield attack', () => {
     const key = num(await page.locator('[data-field="at-key-length"]').textContent());
     const heuristic = num(await page.locator('[data-field="at-heuristic"]').textContent());
     const gap = num(await page.locator('[data-field="at-gap"]').textContent());
-    expect(gap).toBeCloseTo(heuristic - key, 1);
+    // Each of the three is printed to one decimal, so the printed gap can differ
+    // from the difference of the two printed lengths by up to three half-ulps.
+    expect(Math.abs(gap - (heuristic - key))).toBeLessThanOrEqual(0.15 + 1e-9);
     // The overstretched regime is exactly this sign: the normed key is the
     // unusually short thing in its own lattice.
     expect(gap).toBeGreaterThan(0);
@@ -449,7 +451,7 @@ test.describe('Exhibit 7 — the subfield attack', () => {
     expect(key).toBeGreaterThan(heuristic);
     // The referee judged all 16 lifted candidates before rejecting.
     expect(num(await page.locator('[data-field="at-candidates"]').textContent())).toBe(16);
-    await expect(page.locator('[data-field="at-reading"]')).toContainText('rejected');
+    await expect(page.locator('[data-field="attack-reading"]')).toContainText('rejected');
   });
 
   test('changing a parameter retires the result and names it; the verdict is withdrawn', async ({ page }) => {

@@ -15,7 +15,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="The structure in a lattice public key, measured: plain LWE, Ring-LWE, Module-LWE and NTRU matrices built from one seed, the 2n rotations of an NTRU key, norming down to a subfield, and where the overstretched threshold lies."
+      content="The structure in a lattice public key, measured: plain LWE, Ring-LWE, Module-LWE and NTRU matrices built from one seed, the 2n rotations of an NTRU key, norming down to a subfield, where the overstretched threshold lies, and the Albrecht–Bai–Ducas subfield attack run live on a toy overstretched key."
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Structure Lens — crypto-lab" />
@@ -164,7 +164,8 @@
           <p class="cl-hero-desc">
             Build all four families' public matrices from one seed and count the independent numbers in each;
             then watch what the structure gives back to an attacker — one NTRU key becoming 2n keys of the same
-            length, and the norm map halving a problem's dimension.
+            length, the norm map halving a problem's dimension, and the subfield attack recovering a toy
+            overstretched key live, with a referee that proves what it found over the integers.
           </p>
         </div>
         <div class="cl-hero-why" role="note" aria-label="Why it matters">
@@ -185,6 +186,7 @@
           <li><a href="#ex-norming">Norming down</a></li>
           <li><a href="#ex-fatigue">Where the threshold lies</a></li>
           <li><a href="#ex-quantum">What the quantum results say</a></li>
+          <li><a href="#ex-attack">The subfield attack, run live</a></li>
           <li><a href="#ex-honesty">What this lab does not show</a></li>
         </ol>
       </nav>

@@ -417,7 +417,7 @@ export async function scan(page: Page, label: string): Promise<void> {
 // ── This lab: boot ──────────────────────────────────────────────────────────
 
 /** The exhibits this page renders, in order. */
-export const EXHIBITS = ['grids', 'rotations', 'norming', 'fatigue', 'quantum', 'honesty'] as const;
+export const EXHIBITS = ['grids', 'rotations', 'norming', 'fatigue', 'quantum', 'attack', 'honesty'] as const;
 
 /**
  * Navigate, assert this lab answered, and assert the arrival state: nothing
@@ -469,6 +469,8 @@ export async function boot(page: Page): Promise<void> {
   await expect(page.locator('#rt-i')).toHaveValue('3');
   await expect(page.locator('#nm-degree')).toHaveValue('32');
   await expect(page.locator('#nm-steps')).toHaveValue('4');
+  await expect(page.locator('#at-subfield')).toHaveValue('8');
+  await expect(page.locator('#at-q')).toHaveValue('overstretched');
   await expect(page.locator('#rotations-all')).toBeDisabled();
   await expect(page.locator('#lecture-reading li')).toHaveCount(9);
   await expect(page.locator('details.disclose[open]')).toHaveCount(0);
@@ -558,9 +560,23 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   await press(page, '#quantum-run', '[data-verdict="degree-fixed-rank-varies"]');
   await scanAt('5: what each result does and does not establish');
 
+  // Exhibit 7: the attack at m = 8, overstretched, then moderate (where it
+  // fails), then overstretched again so the final honesty state is coherent.
+  // m = 16 is deliberately not driven here: it takes about a minute of LLL.
+  await press(page, '#attack-run', '[data-verdict="attack-outcome"]');
+  await scanAt('7: a toy key recovered at the overstretched modulus');
+  await page.locator('#at-q').selectOption('moderate');
+  await expect(page.locator('#attack-result .retired')).toBeVisible();
+  await scanAt('7: retired by a parameter change');
+  await press(page, '#attack-run', '[data-verdict="attack-outcome"]');
+  await scanAt('7: the same attack failing at the moderate modulus');
+  await page.locator('#at-q').selectOption('overstretched');
+  await press(page, '#attack-run', '[data-verdict="attack-outcome"]');
+  await scanAt('7: back at the overstretched modulus');
+
   // Exhibit 6 again, now with every exhibit reporting.
   await press(page, '#honesty-run', '[data-verdict="measured-not-broken"]');
-  await scanAt('6: the limitation beside five reporting exhibits');
+  await scanAt('6: the limitation beside six reporting exhibits');
 
   // Hover and focus.
   await page.locator('#honesty-run').hover();

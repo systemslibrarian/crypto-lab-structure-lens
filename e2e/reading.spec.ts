@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 // Order of first citation down the page (exhibit order: grids, rotations,
-// norming, fatigue, quantum, honesty).
+// norming, fatigue, quantum, attack, honesty). The attack exhibit cites
+// abd16 and kf17 again, so the first-citation list is unchanged.
 const EXPECTED = [
   'https://doi.org/10.1145/2535925',
   'https://doi.org/10.6028/NIST.FIPS.203',
@@ -39,7 +40,7 @@ test('every exhibit a reading note names exists on the page, and every exhibit i
   await page.goto('.');
   const refs = await page.locator('#lecture-reading .reading-refs').allTextContents();
   const headings = await page.locator('#exhibits h2').allTextContents();
-  expect(headings).toHaveLength(6);
+  expect(headings).toHaveLength(7);
   // Every exhibit heading is named by at least one reading entry.
   const joined = refs.join(' | ');
   for (const heading of headings) expect(joined, `no reading note names "${heading}"`).toContain(heading);

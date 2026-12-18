@@ -332,13 +332,15 @@ test.describe('Exhibit 5 — the quantum results', () => {
 
 test.describe('Exhibit 6 — the negative claim (template section 4.1d)', () => {
   /**
-   * The negative claim: this lab measures structure and does not perform
-   * cryptanalysis — it runs no lattice reduction and recovers no key.
+   * The negative claim: this lab measures structure and performs exactly one
+   * piece of cryptanalysis — on a toy key it generated itself, and on nothing
+   * else.
    *
-   * The fixture: every other exhibit driven to a reporting state, so every
-   * verdict the page renders reports success, WHILE the limitation is visible
-   * on the same screen. That is the shape §4.1d asks for — a verdict that reads
-   * as success and as a limit at once.
+   * The fixture: every other exhibit driven to a reporting state, INCLUDING
+   * the attack recovering a toy key multiple, so every verdict the page
+   * renders reports success, WHILE the limitation is visible on the same
+   * screen. That is the shape §4.1d asks for — a verdict that reads as
+   * success and as a limit at once.
    */
   test('every verdict is reporting and the limitation is on screen in that state', async ({ page }) => {
     await page.goto('.');
@@ -353,6 +355,8 @@ test.describe('Exhibit 6 — the negative claim (template section 4.1d)', () => 
     await expect(page.locator('[data-verdict="below-fatigue"]')).toBeVisible();
     await page.locator('#quantum-run').click();
     await expect(page.locator('[data-verdict="degree-fixed-rank-varies"]')).toBeVisible();
+    await page.locator('#attack-run').click();
+    await expect(page.locator('[data-verdict="attack-outcome"]')).toBeVisible();
     await page.locator('#honesty-run').click();
     await expect(page.locator('[data-verdict="measured-not-broken"]')).toBeVisible();
 
@@ -362,19 +366,21 @@ test.describe('Exhibit 6 — the negative claim (template section 4.1d)', () => 
     expect(tones.length).toBeGreaterThan(8);
     expect(tones.filter((t) => t === 'fail')).toEqual([]);
     expect(await page.locator('.input-error').count()).toBe(0);
-    expect(num(await page.locator('[data-field="exhibits-run"]').textContent())).toBe(5);
+    expect(num(await page.locator('[data-field="exhibits-run"]').textContent())).toBe(6);
 
     // 3. The limitation is visible in exactly that state — not in the README,
     // not behind a disclosure.
     const claim = page.locator('[data-field="negative-claim"]');
     await expect(claim).toBeVisible();
-    await expect(claim).toContainText('measures structure; it does not perform cryptanalysis');
-    await expect(claim).toContainText('runs no lattice reduction');
-    await expect(claim).toContainText('recovers no key');
-    expect(num(await page.locator('[data-field="keys-recovered"]').textContent())).toBe(0);
-    expect(num(await page.locator('[data-field="reductions-run"]').textContent())).toBe(0);
+    await expect(claim).toContainText('measures structure, and it performs exactly one piece of cryptanalysis');
+    await expect(claim).toContainText('toy key the page generated itself');
+    await expect(claim).toContainText('a multiple of that toy key and of nothing else');
+    // And the one piece of cryptanalysis is counted, not hidden.
+    expect(num(await page.locator('[data-field="keys-recovered"]').textContent())).toBe(1);
+    expect(num(await page.locator('[data-field="reductions-run"]').textContent())).toBe(1);
     // The verdict itself carries both halves.
     await expect(page.locator('[data-verdict="measured-not-broken"]')).toContainText('MEASURED — AND NOT BROKEN');
+    await expect(page.locator('[data-verdict="measured-not-broken"]')).toContainText('0 deployed schemes touched');
   });
 
   test('the count of reporting verdicts comes from the page, not from a constant', async ({ page }) => {
@@ -389,5 +395,70 @@ test.describe('Exhibit 6 — the negative claim (template section 4.1d)', () => 
     await page.locator('#honesty-run').click();
     await expect(page.locator('[data-verdict="measured-not-broken"]')).toBeVisible();
     expect(num(await page.locator('[data-field="exhibits-run"]').textContent())).toBe(1);
+  });
+});
+
+test.describe('Exhibit 7 — the subfield attack', () => {
+  /**
+   * The attack's own claims, tested the way the rest of the lab is: against
+   * two values the page printed, or re-derived by a route the attack itself
+   * does not take. The referee's proof happens inside src/; what these tests
+   * pin is that the page's verdict, its numbers and its failure mode all
+   * agree with each other.
+   */
+  test('recovers a key multiple at the overstretched modulus, and its numbers agree', async ({ page }) => {
+    await page.goto('.');
+    await page.locator('#attack-run').click();
+    await expect(page.locator('[data-verdict="attack-outcome"]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-verdict="attack-outcome"]')).toHaveAttribute('data-tone', 'alarm');
+    await expect(page.locator('[data-verdict="attack-outcome"]')).toContainText('KEY MULTIPLE RECOVERED');
+    // The gap is the difference of the two printed lengths, re-derived here.
+    const key = num(await page.locator('[data-field="at-key-length"]').textContent());
+    const heuristic = num(await page.locator('[data-field="at-heuristic"]').textContent());
+    const gap = num(await page.locator('[data-field="at-gap"]').textContent());
+    expect(gap).toBeCloseTo(heuristic - key, 1);
+    // The overstretched regime is exactly this sign: the normed key is the
+    // unusually short thing in its own lattice.
+    expect(gap).toBeGreaterThan(0);
+    // And reduction found something at least as short as the heuristic
+    // promised — the planted key multiple, not a typical vector.
+    const found = num(await page.locator('[data-field="at-found"]').textContent());
+    expect(found).toBeLessThan(heuristic);
+    // The referee examined between 1 and all 16 rows before accepting.
+    const candidates = num(await page.locator('[data-field="at-candidates"]').textContent());
+    expect(candidates).toBeGreaterThanOrEqual(1);
+    expect(candidates).toBeLessThanOrEqual(16);
+    // The accepted row exists, and the denominator is a small power of two:
+    // the Kirchner–Fouque overlattice effect, printed as such.
+    expect(num(await page.locator('[data-field="at-idx"]').textContent())).toBeGreaterThanOrEqual(0);
+    await expect(page.locator('[data-field="at-b"]')).toHaveText(/^[1248]$/);
+    await expect(page.locator('[data-field="attack-reading"]')).toContainText('Kirchner–Fouque overlattice effect');
+  });
+
+  test('fails at the moderate modulus, judges every candidate, and says why', async ({ page }) => {
+    await page.goto('.');
+    await page.locator('#at-q').selectOption('moderate');
+    await page.locator('#attack-run').click();
+    await expect(page.locator('[data-verdict="attack-outcome"]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-verdict="attack-outcome"]')).toHaveAttribute('data-tone', 'ok');
+    await expect(page.locator('[data-verdict="attack-outcome"]')).toContainText('NO KEY MULTIPLE FOUND');
+    // At this q the normed key is LONGER than its lattice's typical vector:
+    // the sign flip is the whole story, and the page prints both numbers.
+    const key = num(await page.locator('[data-field="at-key-length"]').textContent());
+    const heuristic = num(await page.locator('[data-field="at-heuristic"]').textContent());
+    expect(key).toBeGreaterThan(heuristic);
+    // The referee judged all 16 lifted candidates before rejecting.
+    expect(num(await page.locator('[data-field="at-candidates"]').textContent())).toBe(16);
+    await expect(page.locator('[data-field="at-reading"]')).toContainText('rejected');
+  });
+
+  test('changing a parameter retires the result and names it; the verdict is withdrawn', async ({ page }) => {
+    await page.goto('.');
+    await page.locator('#attack-run').click();
+    await expect(page.locator('[data-verdict="attack-outcome"]')).toBeVisible({ timeout: 30_000 });
+    await page.locator('#at-subfield').selectOption('16');
+    await expect(page.locator('#attack-result .retired')).toBeVisible();
+    await expect(page.locator('#attack-result')).toContainText('A parameter changed');
+    await expect(page.locator('[data-verdict="attack-outcome"]')).toHaveCount(0);
   });
 });

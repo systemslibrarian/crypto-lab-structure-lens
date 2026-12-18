@@ -125,6 +125,16 @@ export const READING_DATA = {
         why: 'The abstract and the Limitations at the end of the Overview: quasi-polynomial in the rank over Z, module rank at most polylogarithmic in n, and the explicit statement that the algorithms are not practical for the parameter sets of ML-KEM and ML-DSA — with ML-KEM-512 needing sampling instances of rank above 2^10400 (Section 12.5).',
       },
     ],
+    attack: [
+      {
+        paper: 'abd16',
+        why: 'Section 3.1 defines norming down and the subfield lattice; Section 3.2, Theorem 2, proves that in the overstretched regime the short vectors of that lattice are multiples of the normed key; Section 3.3, equation 20, is the lift this exhibit runs. The conclusion reports the largest instance broken: n = 2^12, q ≈ 2^190, LLL in dimension 512.',
+      },
+      {
+        paper: 'kf17',
+        why: 'Section 3 on non-primitive sublattices and the overlattice trick: the lattice can contain the key divided by a small integer, which is why this exhibit\u2019s referee searches denominators b = 1, 2, 4, \u2026 before accepting a candidate.',
+      },
+    ],
     honesty: [
       {
         paper: 'galactic',
@@ -138,11 +148,12 @@ export const READING_DATA = {
     norming: 'Norming down',
     fatigue: 'Where the threshold lies',
     quantum: 'What the quantum results say',
+    attack: 'The subfield attack, run live',
     honesty: 'What this lab does not show',
   },
 } as const satisfies ReadingData;
 
-export const READING_ORDER = ['grids', 'rotations', 'norming', 'fatigue', 'quantum', 'honesty'] as const;
+export const READING_ORDER = ['grids', 'rotations', 'norming', 'fatigue', 'quantum', 'attack', 'honesty'] as const;
 
 export function readingSectionMarkup(): string {
   return renderReadingSection(READING_DATA, { exhibitOrder: [...READING_ORDER] });

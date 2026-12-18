@@ -53,6 +53,36 @@ Fixed: every mention reads "to be FN-DSA in FIPS 206; not published, not even as
   and sampling in general lattices, LWE and SIS are not treated, and that the bounds give no
   sub-exponential bound for LWE and SIS.
 
+## Checked for the live attack exhibit (Exhibit 7), added 18 December 2026
+
+- **The subfield lattice and the norming-down step** — Albrecht, Bai and Ducas §3.1: the relative norm
+  N(a) = a(x)·a(−x) maps the public key into the subfield, and the lattice built from the normed
+  public key is the one reduced. The page's `subfieldLattice` builds exactly the relation rows
+  h′·u ≡ v (mod q) that §3.1 describes, and its unit test asserts every row satisfies that relation.
+- **Why the short vectors are key multiples** — ABD §3.2, Theorem 2: in the overstretched regime the
+  short vectors of the subfield lattice are (rational multiples of) the normed key. The page does not
+  assert the theorem; it runs the reduction and lets the referee decide, which is the honest order.
+- **The lift back to the full ring** — ABD §3.3, equation 20. The page's `liftCandidate` implements
+  the lift with the inverse of the embedded normed public key; its unit test re-derives the public
+  relation h·x ≡ y (mod q) for the lifted pair by a different route.
+- **The referee's small denominators b = 1, 2, 4, …** — Kirchner and Fouque §3: the rotation
+  sublattice spanned by the key's shifts is not primitive inside the NTRU lattice, and its closure is
+  an overlattice, so the lattice can contain the key divided by a small integer. This is why the
+  referee searches denominators before accepting a candidate. Empirically, once 2^r ≥ m the accepted
+  denominator is b ∈ {1, 2} (a norm parity effect), and the page prints b and names the
+  Kirchner–Fouque effect rather than hiding it.
+- **The exact integer LLL** — Cohen, "A Course in Computational Algebraic Number Theory", Algorithm
+  2.6.7, with δ = 99/100. The Gram determinants D, the coefficients lam = μ·D and the Lovász
+  condition are kept in exact BigInt arithmetic, and `src/lattice/lll.test.ts` checks the
+  rational Gram–Schmidt invariants against a fraction-based re-derivation.
+- **The toy parameters are overstretched on purpose** — at n = 128, m = 8, q = 2^128 − 159 the
+  normed key sits about 2^64 while the subfield lattice's Gaussian heuristic is about 2^122, so the
+  key sublattice dominates and recovery is deterministic; at the moderate q ≈ 2^20 the normed key is
+  longer than its lattice's typical vector and the attack fails for the reason Exhibit 3 measures.
+  q = 2^128 − 159 was verified prime offline (13 fixed bases plus 200 random Miller–Rabin bases);
+  `src/ring/primes.ts` is only deterministic below 2^81, so the constant is hardcoded in
+  `src/attack/subfield.ts` with this note.
+
 ## Open, recorded rather than guessed
 
 - **A December 2026 preprint extends the November result to Ring-LWE over subfields of cyclotomic

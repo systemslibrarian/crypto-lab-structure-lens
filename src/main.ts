@@ -40,6 +40,7 @@ import {
   fatigueRatio,
 } from './structure/comparison';
 import { log2GaussianHeuristic, log2q, normLadder, rotationCheck, toyKeygen, type ToyKey } from './ntru/toy';
+import { OVERSTRETCHED_Q, attackKeygen, runSubfieldAttack } from './attack/subfield';
 import { byId, errorNote, esc, kv, ms, retiredNote, verdict } from './ui/dom';
 import { readingSectionMarkup } from './reading';
 
@@ -481,7 +482,8 @@ async function runNorming(): Promise<void> {
       `exchange favourable. Albrecht, Bai and Ducas's largest broken instance was n = 2<sup>12</sup> with q ≈ 2<sup>190</sup>, ` +
       `reducing in dimension 512: about 120 hours, single-threaded. Kirchner and Fouque then showed a subring variant that ` +
       `works in <em>any</em> ring for large q, so picking a ring without subfields is not by itself a defence. ` +
-      `<strong>This lab stops at the measurement</strong> — it does not run lattice reduction and recovers no key.</p>`,
+      `<strong>Exhibit 7 runs this attack live</strong> — on a toy key this page generates itself, at a degree and ` +
+      `modulus chosen to be overstretched on purpose, with a referee that proves over the integers what was recovered.</p>`,
   );
 }
 
@@ -632,6 +634,106 @@ function runQuantum(): void {
 }
 
 /* ------------------------------------------------------------------ */
+/* Exhibit 7 — the subfield attack, run live                            */
+/* ------------------------------------------------------------------ */
+
+const ATTACK_N = 128;
+/** The moderate option reuses Exhibit 2's modulus on purpose: same q, no attack. */
+const MODERATE_Q = ROT_Q;
+
+let attackRuns = 0;
+let attackKeysRecovered = 0;
+
+function renderAttack(): string {
+  return section(
+    'attack',
+    'EXHIBIT 7',
+    'The subfield attack, run live',
+    `This is the attack itself, not a description of it. The page generates a toy NTRU key at degree ${ATTACK_N}, norms ` +
+      `the public key down into a subfield, builds the subfield lattice, and runs <em>exact integer LLL</em> on it — ` +
+      `every arithmetic operation in BigInt, nothing hidden. Then it lifts each reduced row back to the full ring and ` +
+      `hands the pair to a referee that either <strong>proves over the integers</strong> that the pair is a multiple of ` +
+      `the key, or rejects it. Choose the parameters and watch which world you are in.`,
+    `<div class="controls">` +
+      selectField('at-subfield', 'Subfield degree m', [['8', '8 (dimension 16, fast)'], ['16', '16 (dimension 32, patient)']], '8') +
+      selectField(
+        'at-q',
+        'Modulus q',
+        [['overstretched', 'overstretched (q = 2^128 − 159)'], ['moderate', 'moderate (q ≈ 2^20)']],
+        'overstretched',
+      ) +
+      `</div><div class="controls"><button class="btn btn-primary" type="button" id="attack-run">Generate a toy key and attack it</button></div>`,
+    `<p class="honesty-note" data-field="attack-honesty"><strong>What this does and does not show.</strong> The key is a ` +
+      `toy the page generated itself, at a degree and modulus chosen to be overstretched on purpose — the regime where ` +
+      `the published attack works. What the referee recovers is a multiple of that toy key and of nothing else: it ` +
+      `proves the relation a·f = b·x exactly over Z, with a small denominator b, before saying anything. No deployed ` +
+      `scheme runs parameters anywhere near this regime — Exhibit 4 puts them below the fatigue point.</p>`,
+  );
+}
+
+async function runAttack(): Promise<void> {
+  begin('attack');
+  const m = Number(byId<HTMLSelectElement>('at-subfield').value);
+  const moderate = byId<HTMLSelectElement>('at-q').value === 'moderate';
+  const q = moderate ? MODERATE_Q : OVERSTRETCHED_Q;
+  working('attack', 'Generating a toy key…');
+  await frame();
+  attackRuns++;
+  const key = attackKeygen(ATTACK_N, q, secureRandom);
+  const out = await runSubfieldAttack(key, m, async (status, swaps) => {
+    working('attack', `${status} ${fmt(swaps)} swaps so far.`);
+    await frame();
+  });
+  if (out.ok) attackKeysRecovered++;
+  const qLabel = moderate ? `${fmt(Number(MODERATE_Q))} (prime, ≈ 2^${fixed(log2q(MODERATE_Q), 0)})` : '2^128 − 159 (prime)';
+  showResult(
+    'attack',
+    `<div class="verdict-row">` +
+      verdict(
+        'attack-outcome',
+        out.ok ? 'alarm' : 'ok',
+        out.ok
+          ? `KEY MULTIPLE RECOVERED: the referee accepted row ${out.idx} of ${out.candidatesChecked} lifted candidate(s) as a multiple of the key`
+          : `NO KEY MULTIPLE FOUND: the referee rejected all ${out.candidatesChecked} lifted candidate(s)`,
+      ) +
+      `</div>` +
+      kv([
+        ['n, m, q', `${ATTACK_N}, ${m}, ${qLabel}`],
+        ['norm-down steps r', `${out.r} (ring degree ${ATTACK_N} → ${m})`],
+        ['lattice dimension', `${out.dim}`],
+        ['normed key length (log2)', `<span data-field="at-key-length">${fixed(out.log2NormedKey, 1)}</span>`],
+        ['Gaussian heuristic (log2)', `<span data-field="at-heuristic">${fixed(out.log2Heuristic, 1)}</span>`],
+        ['shortest reduced row (log2)', `<span data-field="at-found">${fixed(out.log2ShortestRow, 1)}</span>`],
+        [
+          'gap, heuristic − key',
+          `<span data-field="at-gap">${fixed(out.log2Heuristic - out.log2NormedKey, 1)} bits</span>`,
+        ],
+        ['LLL swaps', `<span data-field="at-swaps">${fmt(out.swaps)}</span>`],
+        ['candidates checked', `<span data-field="at-candidates">${out.candidatesChecked}</span>`],
+        ['accepted row', `<span data-field="at-idx">${out.idx ?? '—'}</span>`],
+        ['referee denominator b', `<span data-field="at-b">${out.relation ? String(out.relation.b) : '—'}</span>`],
+        [
+          '‖a‖∞ of the relation',
+          `<span data-field="at-max-a">${out.relation ? `≈ 2^${out.relation.maxAbsA.toString(2).length}` : '—'}</span>`,
+        ],
+        ['LLL time', `<span data-field="at-lll-ms">${ms(out.lllMs)}</span>`],
+      ]) +
+      (out.ok
+        ? `<p data-field="attack-reading">Reduction found a row of <strong>${fixed(out.log2ShortestRow, 1)} bits</strong> ` +
+          `in a lattice whose "typical" shortest vector is <strong>${fixed(out.log2Heuristic, 1)} bits</strong> — that gap is ` +
+          `the overstretched regime, and it is why the normed key surfaced. The referee then checked the lifted pair ` +
+          `against the secret over the integers: a·f = b·x exactly, with b = ${out.relation!.b} — the small denominator is ` +
+          `the Kirchner–Fouque overlattice effect, not an error. A multiple of the key is enough to break the scheme: ` +
+          `it decrypts.</p>`
+        : `<p data-field="attack-reading">At this q the normed key is <strong>${fixed(out.log2NormedKey, 1)} bits</strong> ` +
+          `long — longer than the <strong>${fixed(out.log2Heuristic, 1)}-bit</strong> "typical" vector of its own lattice, ` +
+          `so the key is not unusually short and reduction has nothing to find: every lifted candidate was judged and ` +
+          `rejected. This is the same attack, one parameter too small, failing for exactly the reason Exhibit 3 ` +
+          `measured.</p>`),
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Exhibit 6 — what this lab does not show                             */
 /* ------------------------------------------------------------------ */
 
@@ -641,15 +743,16 @@ function renderHonesty(): string {
     'EXHIBIT 6',
     'What this lab does not show',
     `The negative claim, stated and then demonstrated: <strong>nothing on this page establishes that any deployed scheme is ` +
-      `weak, and nothing on it recovers a key.</strong> Press the button and the page will report every check above as green ` +
-      `while that limitation holds at the same time — because measuring structure is not cryptanalysis.`,
+      `weak, and the only key it ever recovers is a toy key the page generated itself.</strong> Press the button and the ` +
+      `page will count every check above — including its one piece of cryptanalysis — while that limitation holds at the ` +
+      `same time, because a demonstration on self-generated toy parameters is not an attack on anyone's scheme.`,
     `<div class="controls"><button class="btn btn-primary" type="button" id="honesty-run">Show every green check beside what it does not prove</button></div>`,
   );
 }
 
 function runHonesty(): void {
   begin('honesty');
-  const shown = ['grids', 'rotations', 'norming', 'fatigue', 'quantum'].filter((id) => state(id).shown);
+  const shown = ['grids', 'rotations', 'norming', 'fatigue', 'quantum', 'attack'].filter((id) => state(id).shown);
   const verdicts = shown.flatMap((id) =>
     Array.from(byId(`${id}-result`).querySelectorAll('[data-verdict]')).map((el) => el.getAttribute('data-verdict')!),
   );
@@ -662,23 +765,26 @@ function runHonesty(): void {
       verdict(
         'measured-not-broken',
         'alarm',
-        `MEASURED — AND NOT BROKEN: ${greens.length} check(s) reporting, 0 keys recovered`,
+        `MEASURED — AND NOT BROKEN: ${greens.length} check(s) reporting, ${attackKeysRecovered} toy key multiple(s) recovered, 0 deployed schemes touched`,
       ) +
       `</div>` +
       kv([
-        ['exhibits with a result', `<span data-field="exhibits-run">${shown.length}</span> of 5`],
+        ['exhibits with a result', `<span data-field="exhibits-run">${shown.length}</span> of 6`],
         ['verdicts rendered', `<span data-field="verdicts-rendered">${verdicts.length}</span>`],
-        ['keys recovered by this page', `<span data-field="keys-recovered">0</span>`],
-        ['lattice reductions run', `<span data-field="reductions-run">0</span>`],
+        ['keys recovered by this page', `<span data-field="keys-recovered">${attackKeysRecovered}</span> (toy, self-generated)`],
+        ['lattice reductions run', `<span data-field="reductions-run">${attackRuns}</span>`],
       ]) +
       `<p class="negative-claim" data-field="negative-claim">` +
-      `<strong>This lab measures structure; it does not perform cryptanalysis.</strong> It runs no lattice reduction, ` +
-      `recovers no key, and its toy parameters (degree ${D}–64 against deployed 256–1024) are far too small to say anything ` +
-      `about any real scheme's security. Every exposure named here is quoted from a published paper and scoped to what that ` +
-      `paper claims; where a paper says its result is not practical at standardized parameters, this page says so too. ` +
-      `A reader who leaves believing that structured lattices are broken has read it wrong — ` +
-      `what the literature shows is that structure is the part under the most scrutiny, and that the deployed parameters ` +
-      `were chosen with these results in hand.</p>` +
+      `<strong>This lab measures structure, and it performs exactly one piece of cryptanalysis.</strong> The subfield ` +
+      `attack of Exhibit 7 runs on a toy key the page generated itself, at a degree and modulus chosen to be ` +
+      `overstretched on purpose; what it recovers is a multiple of that toy key and of nothing else. It runs no other ` +
+      `reduction and attacks no one's key: the deployed schemes in Exhibit 5 have parameters below the fatigue point of ` +
+      `Exhibit 4, and its toy parameters (degree ${D}–128 against deployed 256–1024) are far too small to say anything ` +
+      `about any real scheme's security. Every exposure named here is quoted from a published paper and scoped to what ` +
+      `that paper claims; where a paper says its result is not practical at standardized parameters, this page says so ` +
+      `too. A reader who leaves believing that structured lattices are broken has read it wrong — what the literature ` +
+      `shows is that structure is the part under the most scrutiny, and that the deployed parameters were chosen with ` +
+      `these results in hand.</p>` +
       (shown.length === 0
         ? `<p data-field="honesty-note">Run an exhibit above and press this again to see its verdicts counted beside this limitation.</p>`
         : `<p data-field="honesty-note">Those ${greens.length} check(s) are all reporting success, and the limitation above holds ` +
@@ -692,7 +798,7 @@ function runHonesty(): void {
 
 function mount(): void {
   byId('exhibits').innerHTML =
-    renderGrids() + renderRotations() + renderNorming() + renderFatigue() + renderQuantum() + renderHonesty();
+    renderGrids() + renderRotations() + renderNorming() + renderFatigue() + renderQuantum() + renderAttack() + renderHonesty();
   byId('lecture-reading').innerHTML = readingSectionMarkup();
 
   byId('grids-run').addEventListener('click', () => void runGrids());
@@ -705,6 +811,7 @@ function mount(): void {
   byId('norming-run').addEventListener('click', () => void runNorming());
   byId('fatigue-run').addEventListener('click', () => runFatigue());
   byId('quantum-run').addEventListener('click', () => runQuantum());
+  byId('attack-run').addEventListener('click', () => void runAttack());
   byId('honesty-run').addEventListener('click', () => runHonesty());
 
   // Exhibit 1 keeps its result across a family change: the family select only
@@ -712,6 +819,7 @@ function mount(): void {
   wireRetirement('rotations', 'The rotation', 'Generate a key and check this rotation');
   wireRetirement('norming', 'A parameter', 'Generate a key and norm it down');
   wireRetirement('fatigue', 'The scheme', 'Compare it with the threshold');
+  wireRetirement('attack', 'A parameter', 'Generate a toy key and attack it');
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);

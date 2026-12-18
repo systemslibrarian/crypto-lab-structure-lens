@@ -15,10 +15,12 @@ Ring-LWE and Module-LWE matrix shapes, NTRU key generation, the relative norm of
 cyclotomic extension, and the Gaussian heuristic. Parameter figures for ML-KEM, Falcon and FrodoKEM
 are quoted from the specifications and labelled as such.
 
-**Security model: none.** This is not a cryptanalysis tool and not production crypto. It runs no
-lattice reduction and recovers no key. Its toy degrees (16 to 64) are far below the deployed 256 to
-1024, and nothing it computes bears on any real scheme's security. Exhibit 6 states that limitation
-on the page and the claims suite asserts it is visible while every other verdict reports success.
+**Security model: none.** This is not a cryptanalysis tool and not production crypto. The one piece of
+cryptanalysis it performs — Exhibit 7's subfield attack — runs exact integer LLL on a toy
+overstretched NTRU key the page generates itself, and what its referee recovers is a multiple of that
+toy key and of nothing else. Its toy degrees (16 to 128) are far below the deployed 256 to 1024, and
+nothing it computes bears on any real scheme's security. Exhibit 6 states that limitation on the page
+and the claims suite asserts it is visible while every other verdict reports success.
 
 ### What it does NOT prove
 
@@ -51,6 +53,12 @@ on the page and the claims suite asserts it is visible while every other verdict
    establish, and the deployed parameters quoted from each specification.
 6. **What this lab does not show** — the negative claim, demonstrated: every verdict above reporting
    success while the limitation is on screen at the same time.
+7. **The subfield attack, run live** — the Albrecht–Bai–Ducas attack itself, not a description of it:
+   the page generates a toy NTRU key at degree 128, norms the public key into a subfield, runs exact
+   integer LLL on the subfield lattice, lifts each reduced row back, and hands every candidate to a
+   referee that either proves a·f = b·x exactly over Z or rejects it. At the overstretched modulus
+   the referee recovers a multiple of the key; at the moderate modulus the same attack fails for the
+   reason Exhibit 3 measured, and the page says so.
 
 ## When to Use It
 
@@ -118,21 +126,31 @@ npm run test:mutations   # every verdict-owning condition, mutated and killed
 
 ## Build & Verify
 
-- **53 unit tests** (Vitest) across the ring, the structure grids and the NTRU measurements. The ring
+- **60 unit tests** (Vitest) across the ring, the structure grids, the NTRU measurements, the exact
+  integer LLL and the subfield attack. The ring
   tests re-derive each property by a second route: the negacyclic product against evaluation at a
   2n-th root of unity mod 17, the norm against the automorphism that defines it, inversion against a
-  brute-force search over every element of a tiny ring, and the prime test against a sieve.
-- **23 browser tests** (Playwright): the claims suite compares two values the page printed, or
+  brute-force search over every element of a tiny ring, and the prime test against a sieve. The LLL
+  tests check the planted shortest vector and the exact Gram-determinant invariants; the attack tests
+  check every lattice row against the subfield relation, the referee's acceptances and rejections,
+  and the end-to-end recovery and failure.
+- **26 browser tests** (Playwright): the claims suite compares two values the page printed, or
   re-derives a claim from the rendered numbers by a different route — the structured grids are
   confirmed negacyclic from the 256 printed values alone, with the module grid's block boundary shown
-  to break the pattern.
+  to break the pattern, and the attack's verdict, gap and failure mode are cross-checked against its
+  own printed numbers.
 - **2 accessibility tests**: zero axe WCAG 2.1 A/AA violations across every state the page teaches,
   at desktop width and at 380px, with arithmetic contrast, control names, non-text contrast, scroller
   reachability, focus-target and reflow oracles beyond axe's own rules.
-- **20 mutants, 20 killed** (`mutation-evidence.json`). Each inverts one condition that owns a
+- **25 mutants, 25 killed.** Each inverts one condition that owns a
   verdict, must change the production build, and must be killed by its named owning test — including
   the negative claim in both directions: deleting the limitation fails assertion 3, and breaking a
-  check inside its fixture fails assertion 2.
+  check inside its fixture fails assertion 2. Five of the mutants own the attack: the unreduced
+  basis, the LLL swap update, the negated subfield-lattice rows, the inverted lift, and the referee's
+  y-half check. `mutation-evidence.json` records the full 20-mutant run as it stood before the
+  attack exhibit existed; the five attack mutants are verified in CI by
+  `node scripts/mutations.mjs --unit`, and the full end-to-end mutation re-run is recorded by the
+  owner on their machine.
 
 Known-answer tests: none, and that absence is the honest statement. This lab implements no standard
 primitive with published vectors; it builds illustrative matrices and toy keys. What stands in for

@@ -1,0 +1,11 @@
+CRYPTO-LAB-TEMPLATE*.md
+node_modules/
+dist/
+test-results/
+playwright-report/
+.DS_Store
+*.local
+chat.md
+__pycache__/
+*.pyc
+.vite-cache/

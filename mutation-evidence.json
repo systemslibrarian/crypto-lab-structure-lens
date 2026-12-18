@@ -1,0 +1,168 @@
+{
+  "recordedAt": "2026-12-18T10:25:30.931Z",
+  "baselineArtifactSha256": "74f00f5045a8b88b7e5b5929fd7f161d603cf085f5e567e7d1ddaefea9262b56",
+  "mutants": [
+    {
+      "name": "normDown squares instead of applying x -> -x",
+      "files": [
+        "src/ring/poly.ts"
+      ],
+      "owner": "kills every odd coefficient",
+      "killed": true
+    },
+    {
+      "name": "normDown keeps the odd coefficients instead of the even ones",
+      "files": [
+        "src/ring/poly.ts"
+      ],
+      "owner": "kills every odd coefficient",
+      "killed": true
+    },
+    {
+      "name": "rotate drops the sign on wrap, so x^n = +1",
+      "files": [
+        "src/ring/poly.ts"
+      ],
+      "owner": "equals multiplication by x",
+      "killed": true
+    },
+    {
+      "name": "mul wraps without negating, making the ring cyclic",
+      "files": [
+        "src/ring/poly.ts"
+      ],
+      "owner": "agrees with evaluation at a 2n-th root of unity",
+      "killed": true
+    },
+    {
+      "name": "the grid does not negate the wrapped half",
+      "files": [
+        "src/structure/families.ts"
+      ],
+      "owner": "the wrapped half is negated",
+      "killed": true
+    },
+    {
+      "name": "the module grid uses one block for the whole matrix",
+      "files": [
+        "src/structure/families.ts"
+      ],
+      "owner": "place the module grid as",
+      "killed": true
+    },
+    {
+      "name": "the ring grid transposes, so rows reuse numbers instead of columns",
+      "files": [
+        "src/structure/families.ts"
+      ],
+      "owner": "the ring grid IS the matrix",
+      "killed": true
+    },
+    {
+      "name": "the rotation check compares against g instead of x^i·g",
+      "files": [
+        "src/ntru/toy.ts"
+      ],
+      "owner": "every rotation satisfies the relation",
+      "killed": true
+    },
+    {
+      "name": "the norm ladder reports the degree without halving it",
+      "files": [
+        "src/ntru/toy.ts"
+      ],
+      "owner": "halves the degree at each step",
+      "killed": true
+    },
+    {
+      "name": "the Gaussian heuristic scales with q instead of √q",
+      "files": [
+        "src/ntru/toy.ts"
+      ],
+      "owner": "doubling log q adds half a bit",
+      "killed": true
+    },
+    {
+      "name": "the fatigue exponent is 2 instead of 2.484",
+      "files": [
+        "src/structure/comparison.ts"
+      ],
+      "owner": "evaluated rather than tabulated",
+      "killed": true
+    },
+    {
+      "name": "the fatigue ratio is inverted, so a safe q reads as overstretched",
+      "files": [
+        "src/structure/comparison.ts"
+      ],
+      "owner": "sits far above Falcon",
+      "killed": true
+    },
+    {
+      "name": "page: the independent count is reported as the cell count",
+      "files": [
+        "src/structure/families.ts"
+      ],
+      "owner": "accounts for all 256 cells",
+      "killed": true
+    },
+    {
+      "name": "page: the selection sentence counts the whole grid instead of the siblings",
+      "files": [
+        "src/main.ts"
+      ],
+      "owner": "marks exactly the cells carrying its number",
+      "killed": true
+    },
+    {
+      "name": "page: the fatigue verdict ignores the inequality it reports",
+      "files": [
+        "src/main.ts"
+      ],
+      "owner": "takes the other branch",
+      "killed": true
+    },
+    {
+      "name": "page: ML-KEM is shown with a varying ring degree",
+      "files": [
+        "src/structure/comparison.ts"
+      ],
+      "owner": "holding the degree fixed",
+      "killed": true
+    },
+    {
+      "name": "page: the negative claim is deleted from the page",
+      "files": [
+        "src/main.ts"
+      ],
+      "owner": "the limitation is on screen",
+      "killed": true
+    },
+    {
+      "name": "page: a check inside the negative-claim fixture reports failure",
+      "files": [
+        "src/main.ts"
+      ],
+      "owner": "the limitation is on screen",
+      "killed": true
+    },
+    {
+      "name": "page: the exhibits-run count is a constant",
+      "files": [
+        "src/main.ts"
+      ],
+      "owner": "comes from the page, not from a constant",
+      "killed": true
+    },
+    {
+      "name": "page: Further reading invents a DOI for a source that has none",
+      "files": [
+        "src/reading.ts"
+      ],
+      "owner": "Further reading is visible outside main",
+      "killed": true
+    }
+  ],
+  "restored": true,
+  "allKilled": true
+}

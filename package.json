@@ -1,0 +1,30 @@
+{
+  "name": "crypto-lab-structure-lens",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Where structured lattices are exposed: the four lattice families' public matrices, and the Albrecht-Bai-Ducas subfield attack run live on toy overstretched NTRU.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:a11y": "playwright test --project=a11y",
+    "test:claims": "playwright test --project=claims",
+    "test:e2e:all": "playwright test",
+    "test:mutations": "node scripts/mutations.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.64.0",
+    "@types/node": "^26.6.5",
+    "crypto-lab-hidden-bit": "github:systemslibrarian/crypto-lab-hidden-bit#b70969fc88ded0ca8c983a9d1874f720072fbbd8",
+    "typescript": "~7.0.2",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.3"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.4.0"
+  }
+}

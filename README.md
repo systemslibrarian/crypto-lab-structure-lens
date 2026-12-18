@@ -55,10 +55,13 @@ and the claims suite asserts it is visible while every other verdict reports suc
    success while the limitation is on screen at the same time.
 7. **The subfield attack, run live** — the Albrecht–Bai–Ducas attack itself, not a description of it:
    the page generates a toy NTRU key at degree 128, norms the public key into a subfield, runs exact
-   integer LLL on the subfield lattice, lifts each reduced row back, and hands every candidate to a
-   referee that either proves a·f = b·x exactly over Z or rejects it. At the overstretched modulus
-   the referee recovers a multiple of the key; at the moderate modulus the same attack fails for the
-   reason Exhibit 3 measured, and the page says so.
+   integer LLL on the subfield lattice, lifts each reduced row back, rescales it from public data
+   only, and hands every candidate to a referee that either proves a·f = b·X and a·g = b·Y exactly
+   over Z or rejects it. At the overstretched modulus the referee recovers a multiple of the key, and
+   the page then encrypts a message under the toy key and decrypts it with the attacker's X alone.
+   At q ≈ 2^20 the same attack fails — not because that q is safe (it is far above Exhibit 4's
+   fatigue point at n = 128) but because norming down that far inflates the key past q itself, the
+   trade Exhibit 3 measured, and the page says so.
 
 ## When to Use It
 
@@ -126,14 +129,18 @@ npm run test:mutations   # every verdict-owning condition, mutated and killed
 
 ## Build & Verify
 
-- **60 unit tests** (Vitest) across the ring, the structure grids, the NTRU measurements, the exact
-  integer LLL and the subfield attack. The ring
+- **69 unit tests** (Vitest) across the ring, the structure grids, the NTRU measurements, the exact
+  integer LLL, the subfield attack and the toy decryption. The ring
   tests re-derive each property by a second route: the negacyclic product against evaluation at a
   2n-th root of unity mod 17, the norm against the automorphism that defines it, inversion against a
   brute-force search over every element of a tiny ring, and the prime test against a sieve. The LLL
   tests check the planted shortest vector and the exact Gram-determinant invariants; the attack tests
-  check every lattice row against the subfield relation, the referee's acceptances and rejections,
-  and the end-to-end recovery and failure.
+  check every lattice row against the subfield relation, the referee's acceptances and rejections
+  (including a pair short in both halves that only the algebra can reject), rational reconstruction
+  against hand-built fractions, and the end-to-end recovery and failure. Two keys from a 150-run
+  stress test at the page's own parameters, whose normed halves share a prime factor (outside ABD
+  Theorem 2's coprimality hypothesis), are pinned as regression tests. Decryption is checked with the
+  secret f, with the recovered X, and against a short X off the key's line, which must fail.
 - **26 browser tests** (Playwright): the claims suite compares two values the page printed, or
   re-derives a claim from the rendered numbers by a different route — the structured grids are
   confirmed negacyclic from the 256 printed values alone, with the module grid's block boundary shown
@@ -142,17 +149,18 @@ npm run test:mutations   # every verdict-owning condition, mutated and killed
 - **2 accessibility tests**: zero axe WCAG 2.1 A/AA violations across every state the page teaches,
   at desktop width and at 380px, with arithmetic contrast, control names, non-text contrast, scroller
   reachability, focus-target and reflow oracles beyond axe's own rules.
-- **25 mutants, 25 killed.** Each inverts one condition that owns a
+- **27 mutants, 27 killed.** Each inverts one condition that owns a
   verdict, must change the production build, and must be killed by its named owning test — including
   the negative claim in both directions: deleting the limitation fails assertion 3, and breaking a
-  check inside its fixture fails assertion 2. Five of the mutants own the attack: the dropped Lovász
+  check inside its fixture fails assertion 2. Seven of the mutants own the attack: the dropped Lovász
   condition (δ = 0, so LLL never swaps), the LLL swap update, the negated subfield-lattice rows,
-  the inverted lift, and the referee's y-half check. `mutation-evidence.json` records the full
-  25-mutant run — 17 unit-owned and 8 page-owned — made on the owner's machine on 18 December 2026
-  against commit `39c153c`, every mutant killed and the sources and build restored. CI re-checks the
-  17 unit-owned mutants on every push with `node scripts/mutations.mjs --unit`; the 8 page-owned
-  mutants each rebuild and re-run the claims suite against a browser, which is why that pass is the
-  owner's to run.
+  the inverted lift, the referee's Y-half check, the skipped public rescale, and the decryption's
+  division by X. `mutation-evidence.json` records the full 27-mutant run — 19 unit-owned and 8
+  page-owned — made on 18 December 2026 for the commit that added the rescale and decryption
+  mutants, every mutant killed and the sources and build restored. CI re-checks the
+  19 unit-owned mutants on every push with `node scripts/mutations.mjs --unit`; the 8 page-owned
+  mutants each rebuild and re-run the claims suite against a browser, which is why that pass is run
+  by hand.
 
 Known-answer tests: none, and that absence is the honest statement. This lab implements no standard
 primitive with published vectors; it builds illustrative matrices and toy keys. What stands in for

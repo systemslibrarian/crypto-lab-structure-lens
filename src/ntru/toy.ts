@@ -7,7 +7,7 @@
  *     i, because multiplication by x commutes. So one key brings 2n signed
  *     rotations, all the same length — n of them linearly independent. They
  *     span a sublattice of unusually small volume inside the NTRU lattice
- *     (Kirchner–Fouque, EUROCRYPT 2017, §3: "all the shifts form a sublattice
+ *     (Kirchner–Fouque, EUROCRYPT 2017, §2, Lattice Analysis: "all the shifts form a sublattice
  *     with small volume").
  *
  *  2. NORMING DOWN. The relative norm N(a) = a(x)·a(−x) maps the ring of

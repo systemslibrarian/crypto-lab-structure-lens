@@ -560,16 +560,16 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   await press(page, '#quantum-run', '[data-verdict="degree-fixed-rank-varies"]');
   await scanAt('5: what each result does and does not establish');
 
-  // Exhibit 7: the attack at m = 8, overstretched, then moderate (where it
+  // Exhibit 7: the attack at m = 8, overstretched, then at the small q (where it
   // fails), then overstretched again so the final honesty state is coherent.
   // m = 16 is deliberately not driven here: it takes about a minute of LLL.
   await press(page, '#attack-run', '[data-verdict="attack-outcome"]');
   await scanAt('7: a toy key recovered at the overstretched modulus');
-  await page.locator('#at-q').selectOption('moderate');
+  await page.locator('#at-q').selectOption('small');
   await expect(page.locator('#attack-result .retired')).toBeVisible();
   await scanAt('7: retired by a parameter change');
   await press(page, '#attack-run', '[data-verdict="attack-outcome"]');
-  await scanAt('7: the same attack failing at the moderate modulus');
+  await scanAt('7: the same attack failing at a modulus too small for its depth');
   await page.locator('#at-q').selectOption('overstretched');
   await press(page, '#attack-run', '[data-verdict="attack-outcome"]');
   await scanAt('7: back at the overstretched modulus');

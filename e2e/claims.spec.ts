@@ -430,16 +430,21 @@ test.describe('Exhibit 7 — the subfield attack', () => {
     const candidates = num(await page.locator('[data-field="at-candidates"]').textContent());
     expect(candidates).toBeGreaterThanOrEqual(1);
     expect(candidates).toBeLessThanOrEqual(16);
-    // The accepted row exists, and the denominator is a small power of two:
-    // the Kirchner–Fouque overlattice effect, printed as such.
+    // The accepted row exists, and the multiplier's denominator is small.
     expect(num(await page.locator('[data-field="at-idx"]').textContent())).toBeGreaterThanOrEqual(0);
-    await expect(page.locator('[data-field="at-b"]')).toHaveText(/^[1248]$/);
-    await expect(page.locator('[data-field="attack-reading"]')).toContainText('Kirchner–Fouque overlattice effect');
+    await expect(page.locator('[data-field="at-b"]')).toHaveText(/^[1-9][0-9]{0,4}$/);
+    expect(num(await page.locator('[data-field="at-b"]').textContent())).toBeLessThanOrEqual(65536);
+    await expect(page.locator('[data-field="at-d"]')).toHaveText(/^[1-9][0-9]*$/);
+    await expect(page.locator('[data-field="attack-reading"]')).toContainText('a·f = b·X and a·g = b·Y exactly');
+    // The payoff is shown, not asserted: the message the page encrypted came
+    // back whole from the attacker's X.
+    await expect(page.locator('[data-field="at-decrypt"]')).toHaveText('128 of 128 bits');
+    await expect(page.locator('[data-field="attack-reading"]')).toContainText('128 of 128');
   });
 
-  test('fails at the moderate modulus, judges every candidate, and says why', async ({ page }) => {
+  test('fails at a modulus too small for its depth, judges every candidate, and says why', async ({ page }) => {
     await page.goto('.');
-    await page.locator('#at-q').selectOption('moderate');
+    await page.locator('#at-q').selectOption('small');
     await page.locator('#attack-run').click();
     await expect(page.locator('[data-verdict="attack-outcome"]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-verdict="attack-outcome"]')).toHaveAttribute('data-tone', 'ok');
@@ -452,6 +457,11 @@ test.describe('Exhibit 7 — the subfield attack', () => {
     // The referee judged all 16 lifted candidates before rejecting.
     expect(num(await page.locator('[data-field="at-candidates"]').textContent())).toBe(16);
     await expect(page.locator('[data-field="attack-reading"]')).toContainText('rejected');
+    // And it does not call this q safe: 2^20 is above Exhibit 4's own fatigue
+    // point at n = 128, and the reading says what failed instead.
+    await expect(page.locator('[data-field="attack-reading"]')).toContainText('That is not because this q is safe');
+    await expect(page.locator('[data-field="attack-reading"]')).toContainText('fatigue point at n = 128 (about 686)');
+    await expect(page.locator('[data-field="at-decrypt"]')).toHaveText('—');
   });
 
   test('changing a parameter retires the result and names it; the verdict is withdrawn', async ({ page }) => {

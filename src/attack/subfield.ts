@@ -11,39 +11,57 @@
  *     (f′, g′) = (N^r f, N^r g) — §3.1 and §3.2 of the paper.
  *
  *  2. REDUCE THE SUBFIELD LATTICE. Λ = {(u,v) ∈ R_m² : h′·u ≡ v (mod q)} has
- *     dimension 2m instead of 2n. Theorem 2: any of its vectors shorter than
- *     q/‖(f,g)‖ is of the form w·(f′,g′) for some w in the subring. When q is
- *     overstretched the normed key (f′,g′) sits far below the Gaussian
- *     heuristic of Λ, LLL finds such vectors, and it finds them in dimension
- *     2m rather than 2n. When q is moderate the normed key is not unusually
- *     short at all, LLL returns generic vectors, and the attack fails — the
- *     two regimes this exhibit runs side by side.
+ *     dimension 2m instead of 2n. ABD's Theorem 2 (§3.2): if the ideals ⟨f′⟩
+ *     and ⟨g′⟩ are coprime, any vector of Λ shorter than q/‖(f′,g′)‖ is of
+ *     the form w·(f′,g′) for some w in the subring. When q is overstretched
+ *     the normed key sits far below the Gaussian heuristic of Λ, LLL finds
+ *     such vectors, and it finds them in dimension 2m rather than 2n. When q
+ *     is too small for this depth the normed key is not unusually short at
+ *     all, LLL returns generic vectors, and the attack fails — the two
+ *     regimes this exhibit runs side by side.
+ *
+ *     The coprimality hypothesis is not decoration. For a few percent of
+ *     keys the two normed halves share a prime factor — the prime above 2
+ *     when f(1) and g(1) are both even, or a prime above 257, 769, 7681, …
+ *     (primes ≡ 1 mod 2n split completely here) — and then the short vectors
+ *     are FRACTIONAL multiples w·(f′,g′), with that prime in w's denominator.
  *
  *  3. LIFT (§3.3, equation 20). For a candidate (x′,y′) ∈ Λ:
  *       x = L(x′),   y = L(y′)·h·L(h′)^{-1} (mod q),
  *     where L is the canonical inclusion of R_m into R_n. If (x′,y′) =
- *     w·(f′,g′), then (x,y) = u·(f,g) in R_n² for an integral u: a short
- *     multiple of the SECRET key, which is what the paper's attack recovers.
+ *     w·(f′,g′) with w integral, then (x,y) = u·(f,g) in R_n² for an
+ *     integral u: a short multiple of the SECRET key, which is what the
+ *     paper's attack recovers.
  *
- *  4. THE REFEREE. Nobody takes step 3's word for anything. For each lifted
- *     candidate the referee decides, over the integers, whether x really is
- *     an integral multiple of f — using the Galois-theoretic identity
+ *  3′. RESCALE, FROM PUBLIC DATA ONLY. When w is fractional, x is still short
+ *     but y ≡ (a/d)·g (mod q) with a/d not integral, so y is a residue near
+ *     q in size. The attacker finds d from y alone: each coefficient y_i is
+ *     s_i/t_i (mod q) for small s_i, t_i, recovered by rational reconstruction
+ *     (the half-extended Euclidean algorithm, unique below √(q/2)); d is the
+ *     lcm of the t_i. Then (X, Y) = (d·x, centre(d·y mod q)) is a short vector
+ *     of the full NTRU lattice. For most keys d = 1 and nothing changes.
+ *
+ *  4. THE REFEREE. Nobody takes steps 3 and 3′ at their word. The referee
+ *     receives the attacker's (X, Y) and decides, over the integers, whether
+ *     it lies on the key's line: (X, Y) = (a/b)·(f, g) for an integral a and
+ *     a small b. It computes the multiplier exactly with the Galois identity
  *       f^{-1} = (∏_{σ≠id} σ(f)) / N_{K/Q}(f),
  *     where the product runs over the non-trivial automorphisms
- *     σ_k: ζ ↦ ζ^k (k odd, k ≠ 1) of Q(ζ_2n). Both the product P and the
- *     field norm N = f·P are computed exactly over Z (N comes out a constant
+ *     σ_k: ζ ↦ ζ^k (k odd, k ≠ 1) of Q(ζ_2n). Both the product P and the field
+ *     norm N = f·P are computed exactly over Z (N comes out a constant
  *     polynomial, which the code asserts — a free correctness check), so
- *     "x = u·f has an integral solution u" is the coefficientwise divisibility
- *     test N | (x·P), with no rational arithmetic anywhere. A candidate that
- *     passes must still prove itself twice more: u·f = x exactly over Z, and
- *     y ≡ u·g (mod q). A wrong pair fails at least one of the three.
+ *     a/b = X·P/N in lowest terms, with no rational arithmetic anywhere. Then
+ *     BOTH halves must hold exactly over Z: a·f = b·X and a·g = b·Y. A pair
+ *     off the key's line fails the second equation even when the first
+ *     passes, and the referee also refuses any pair that is not short in
+ *     both halves.
  *
  * This is cryptanalysis of a toy key the page itself generated, at parameters
  * chosen to be overstretched on purpose. It recovers a multiple of that toy
  * key and of nothing else; no deployed scheme's parameters are in this
  * regime (Exhibit 4 shows where they sit).
  */
-import { embed, equal, invertModQ, log2Norm, maxAbs, modq, mul, normDown, rotate, scale, zero, type Poly } from '../ring/poly';
+import { center, embed, equal, invertModQ, isZero, log2Norm, maxAbs, modq, mul, normDown, rotate, scale, zero, type Poly } from '../ring/poly';
 import { ternary, type RandomSource } from '../ring/rand';
 import { log2GaussianHeuristic, type ToyKey } from '../ntru/toy';
 import { IntLLL } from '../lattice/lll';
@@ -140,8 +158,91 @@ export function conjugateProduct(f: Poly): { product: Poly; norm: bigint } {
   return { product: p, norm: nf[0]! };
 }
 
+/** Integer square root: the largest r with r² ≤ n. */
+export function isqrt(n: bigint): bigint {
+  if (n < 0n) throw new RangeError('isqrt: negative input');
+  if (n < 2n) return n;
+  let x = 1n << BigInt(Math.ceil(n.toString(2).length / 2));
+  for (;;) {
+    const y = (x + n / x) >> 1n;
+    if (y >= x) break;
+    x = y;
+  }
+  while (x * x > n) x -= 1n;
+  while ((x + 1n) * (x + 1n) <= n) x += 1n;
+  return x;
+}
+
+function gcd(a: bigint, b: bigint): bigint {
+  a = a < 0n ? -a : a;
+  b = b < 0n ? -b : b;
+  while (b !== 0n) [a, b] = [b, a % b];
+  return a;
+}
+
+/**
+ * The shortness bound used on both sides of the attack: ⌊√(q/2)⌋. Below it a
+ * fraction s/t mod q is unique (rational reconstruction), and a lattice vector
+ * with every coefficient below it is unmistakably short at this q.
+ */
+export function shortBound(q: bigint): bigint {
+  return isqrt(q / 2n);
+}
+
+/**
+ * Rational reconstruction: the fraction s/t (lowest terms, t > 0) with
+ * s ≡ t·a (mod q) and |s|, t ≤ bound, by the half-extended Euclidean
+ * algorithm; null when there is none. Unique whenever bound ≤ √(q/2).
+ */
+export function rationalReconstruct(a: bigint, q: bigint, bound: bigint): { s: bigint; t: bigint } | null {
+  let r0 = q;
+  let r1 = ((a % q) + q) % q;
+  let t0 = 0n;
+  let t1 = 1n;
+  // Invariant: r_i ≡ t_i·a (mod q).
+  while (r1 > bound) {
+    const k = r0 / r1;
+    [r0, r1] = [r1, r0 - k * r1];
+    [t0, t1] = [t1, t0 - k * t1];
+  }
+  let s = r1;
+  let t = t1;
+  if (t < 0n) {
+    s = -s;
+    t = -t;
+  }
+  if (t === 0n || t > bound) return null;
+  const c = gcd(s, t);
+  return { s: s / c, t: t / c };
+}
+
+/**
+ * Step 3′, from PUBLIC data only: find the smallest d that makes d·y short.
+ * Each coefficient y_i is reconstructed as s_i/t_i (mod q); d is the lcm of
+ * the t_i, and Y = centre(d·y mod q). Returns null when some coefficient has
+ * no small fraction, or when the rescaled pair is not short — in which case
+ * this candidate gives the attacker nothing.
+ */
+export function publicRescale(x: Poly, y: Poly, q: bigint): { d: bigint; X: Poly; Y: Poly } | null {
+  const bound = shortBound(q);
+  let d = 1n;
+  for (const c of y) {
+    const r = rationalReconstruct(c, q, bound);
+    if (!r) return null;
+    d = (d / gcd(d, r.t)) * r.t;
+    if (d > bound) return null;
+  }
+  const X = scale(x, d);
+  const Y = center(scale(y, d), q);
+  if (isZero(X) || maxAbs(X) >= bound || maxAbs(Y) >= bound) return null;
+  return { d, X, Y };
+}
+
+/** The largest multiplier denominator the referee will accept. */
+export const MAX_MULTIPLIER_DENOMINATOR = 1n << 16n;
+
 export interface KeyRelation {
-  /** x = (aNum/b)·f over Q, with b a small power of two (see keyMultiple). */
+  /** (X, Y) = (aNum/b)·(f, g) exactly over Z, with b ≤ MAX_MULTIPLIER_DENOMINATOR. */
   readonly aNum: Poly;
   readonly b: bigint;
   /** ‖aNum‖∞, for display. */
@@ -149,76 +250,53 @@ export interface KeyRelation {
 }
 
 /**
- * The referee. Given a lifted candidate (x, y) and the secret (f, g), decide
- * whether (x, y) is a rational multiple of (f, g): x = (a/b)·f over Q with a
- * small b, and y ≡ (a/b)·g (mod q).
+ * The referee. Given the attacker's pair (X, Y) and the secret (f, g), decide
+ * whether (X, Y) lies on the key's line: (X, Y) = (a/b)·(f, g) with a integral
+ * and b small, BOTH halves exactly over Z, and (X, Y) short in both halves.
  *
- * Why a denominator is needed at all: the rotation sublattice spanned by the
- * key's shifts is NOT primitive inside the NTRU lattice (Kirchner and Fouque,
- * EUROCRYPT 2017, §3 — "all the shifts form a sublattice with small volume",
- * and its closure is an overlattice). Concretely, in Z[x]/(x^m+1) the
- * all-ones polynomial t satisfies t·(x−1) = −2, so the lattice can contain
- * halves of key multiples; and the norm map itself can make every coefficient
- * of N^r(f) even (N^r(f) ≡ f(1)·(1,…,1) mod 2 once 2^r ≥ m), in which case
- * the PRIMITIVE short vector in the key's direction is (f′/2, g′/2). LLL
- * finds the primitive vector, so the referee tests b = 1, 2, 4, … and reports
- * which one succeeded. A generic vector is not a multiple for any small b.
- *
- * The integrality test itself is fraction-free, via the Galois identity
- * f^{-1} = (∏_{σ≠id} σ(f)) / N_{K/Q}(f): both the product P and the integer
- * norm N = f·P are computed exactly over Z, and "b·x = a·f for an integral a"
- * is the coefficientwise divisibility test N | (b·x·P).
+ * The multiplier is computed, not searched for: a/b = X·f^{-1} = X·P/N in
+ * lowest terms, by the Galois identity f^{-1} = (∏_{σ≠id} σ(f)) / N_{K/Q}(f),
+ * with P and the integer norm N computed exactly over Z. Why b can exceed 1:
+ * when ⟨f⟩ and ⟨g⟩ — or their norms ⟨f′⟩ and ⟨g′⟩ — share a prime factor, the
+ * lattice contains fractional multiples of the key; ABD's Theorem 2 excludes
+ * that case by hypothesis, and the referee reports the denominator it finds
+ * rather than hiding it. A generic vector has b near N itself, astronomically
+ * above the limit.
  */
 export function keyMultiple(
-  x: Poly,
+  X: Poly,
+  Y: Poly,
   f: Poly,
   g: Poly,
-  y: Poly,
   q: bigint,
   /** Precomputed ∏σ(f) and N_{K/Q}(f); computed here when omitted. */
   conj: { product: Poly; norm: bigint } = conjugateProduct(f),
 ): KeyRelation | null {
+  if (isZero(X)) return null;
+  const bound = shortBound(q);
+  if (maxAbs(X) >= bound || maxAbs(Y) >= bound) return null;
   const { product, norm } = conj;
   if (norm === 0n) return null;
-  const n = x.length;
-  for (let e = 0; e <= 6; e++) {
-    const b = 1n << BigInt(e);
-    // a = b·x·f^{-1} = (b·x·P)/N, integral iff N divides every coefficient.
-    const num = mul(scale(x, b), product);
-    let integral = true;
-    const a: Poly = zero(n);
-    for (let i = 0; i < n; i++) {
-      const c = num[i]!;
-      if (c % norm !== 0n) {
-        integral = false;
-        break;
-      }
-      a[i] = c / norm;
-    }
-    if (!integral) continue;
-    if (a.every((c) => c === 0n)) continue;
-    // a·f = b·x, exactly over Z.
-    if (!equal(mul(a, f), scale(x, b))) continue;
-    // a·g ≡ b·y (mod b·q): the same key relation, carried by y.
-    const ag = mul(a, g);
-    const bq = b * q;
-    let match = true;
-    for (let i = 0; i < n; i++) {
-      if ((ag[i]! - b * y[i]!) % bq !== 0n) {
-        match = false;
-        break;
-      }
-    }
-    if (!match) continue;
-    return { aNum: a, b, maxAbsA: maxAbs(a) };
-  }
-  return null;
+  const absNorm = norm < 0n ? -norm : norm;
+  const num = mul(X, product);
+  let content = absNorm;
+  for (const c of num) content = gcd(content, c);
+  // a/b = num/N in lowest terms; b > 0.
+  const b = absNorm / content;
+  if (b > MAX_MULTIPLIER_DENOMINATOR) return null;
+  const a = num.map((c) => (c * b) / norm);
+  if (isZero(a)) return null;
+  // a·f = b·X, exactly over Z.
+  if (!equal(mul(a, f), scale(X, b))) return null;
+  // a·g = b·Y, exactly over Z: the same multiplier must carry the other half.
+  if (!equal(mul(a, g), scale(Y, b))) return null;
+  return { aNum: a, b, maxAbsA: maxAbs(a) };
 }
 
 export interface AttackOutcome {
-  /** True when the referee accepted a lifted candidate as a key multiple. */
+  /** True when the referee accepted a candidate as a multiple of the key. */
   readonly ok: boolean;
-  /** Why it failed: 'no integral multiple' when the referee rejected everything. */
+  /** Why it failed: 'no candidate is a multiple of the key' when the referee rejected everything. */
   readonly why: string;
   readonly key: ToyKey;
   /** Subfield degree m, lattice dimension 2m, norm-down steps r. */
@@ -232,11 +310,19 @@ export interface AttackOutcome {
   readonly log2NormedKey: number;
   /** log2 of the Gaussian heuristic of the subfield lattice at this q. */
   readonly log2Heuristic: number;
-  /** On success: the accepted row index, the proven key relation, and the pair. */
+  /** On success: the accepted row index, its public rescale d, the proven relation, and the pair. */
   readonly idx: number | null;
+  readonly d: bigint | null;
   readonly relation: KeyRelation | null;
-  readonly x: Poly | null;
-  readonly y: Poly | null;
+  readonly X: Poly | null;
+  readonly Y: Poly | null;
+  /**
+   * The attacker's own pick, made WITHOUT the secret: the first reduced row
+   * whose publicly rescaled pair is short. This, not the referee's choice, is
+   * what the decryption demonstration uses.
+   */
+  readonly attackerRow: number | null;
+  readonly attackerX: Poly | null;
   /** How many of the 2m reduced rows the referee examined. */
   readonly candidatesChecked: number;
   readonly lllMs: number;
@@ -246,8 +332,9 @@ export interface AttackOutcome {
  * ABD §3.3, equation 20: lift a subfield candidate (x′, y′) back to the full
  * ring, x = L(x′) and y = L(y′)·h·L(h′)^{-1} (mod q), where L(h′)^{-1} is the
  * inverse of the embedded normed public key, computed once per attack and
- * passed in. If the candidate is a multiple of the normed key, the lifted
- * pair is a multiple of the true key.
+ * passed in. If the candidate is an integral multiple of the normed key, the
+ * lifted pair is a multiple of the true key; if it is a fractional one,
+ * publicRescale finishes the job.
  */
 export function liftCandidate(
   hpLiftInv: Poly,
@@ -292,7 +379,7 @@ export async function runSubfieldAttack(
   const gp = normDownTimesExact(key.g, r);
   const log2NormedKey = log2Norm(fp, gp);
   const log2Heuristic = log2GaussianHeuristic(m, q);
-  // 3. Lift each reduced row back to R_n and let the referee judge it.
+  // 3. Lift each reduced row back to R_n, rescale it publicly, and let the referee judge it.
   await yieldToUI('Lifting candidates and running the referee…', engine.swaps);
   const step = n / m;
   const hpLiftInv = invertModQ(embed(hp, step), q); // L(h')^{-1} mod q; exists because g is
@@ -301,21 +388,35 @@ export async function runSubfieldAttack(
   // is computed once for the whole run rather than once per lifted row.
   const conj = conjugateProduct(key.f);
   let idx: number | null = null;
+  let d: bigint | null = null;
   let relation: KeyRelation | null = null;
-  let x: Poly | null = null;
-  let y: Poly | null = null;
+  let X: Poly | null = null;
+  let Y: Poly | null = null;
+  let attackerRow: number | null = null;
+  let attackerX: Poly | null = null;
   let candidatesChecked = 0;
   for (let i = 0; i < rows.length && idx === null; i++) {
     const xp = rows[i]!.slice(0, m);
     const yp = rows[i]!.slice(m);
-    const { x: xi, y: yi } = liftCandidate(hpLiftInv, key.h, q, step, xp, yp);
+    const { x, y } = liftCandidate(hpLiftInv, key.h, q, step, xp, yp);
+    // 3′. Public rescale. Where it finds nothing short, the candidate goes to
+    // the referee unscaled, and the referee's shortness rule rejects it.
+    const scaled = publicRescale(x, y, q);
+    const di = scaled ? scaled.d : 1n;
+    const Xi = scaled ? scaled.X : x;
+    const Yi = scaled ? scaled.Y : center(y, q);
+    if (scaled && attackerRow === null) {
+      attackerRow = i;
+      attackerX = scaled.X;
+    }
     candidatesChecked++;
-    const rel = keyMultiple(xi, key.f, key.g, yi, q, conj);
+    const rel = keyMultiple(Xi, Yi, key.f, key.g, q, conj);
     if (rel) {
       idx = i;
+      d = di;
       relation = rel;
-      x = xi;
-      y = yi;
+      X = Xi;
+      Y = Yi;
     }
   }
   return {
@@ -330,9 +431,12 @@ export async function runSubfieldAttack(
     log2NormedKey,
     log2Heuristic,
     idx,
+    d,
     relation,
-    x,
-    y,
+    X,
+    Y,
+    attackerRow,
+    attackerX,
     candidatesChecked,
     lllMs,
   };

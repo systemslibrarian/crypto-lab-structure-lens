@@ -1,6 +1,6 @@
 {
-  "recordedAt": "2026-12-18T13:00:36.059Z",
-  "baselineArtifactSha256": "033f94acd6b6955f3d4de20780333e3e5ebed6836c660cc56b5d101ae3e50e14",
+  "recordedAt": "2026-12-18T14:20:20.973Z",
+  "baselineArtifactSha256": "64e502f7722b44c419a4bce0f18ff4b4221d021c87230ca7b81aa5c16aadbe64",
   "mutants": [
     {
       "name": "normDown squares instead of applying x -> -x",
@@ -136,6 +136,22 @@
         "src/attack/subfield.ts"
       ],
       "owner": "rejects a pair that is no multiple of the key",
+      "killed": true
+    },
+    {
+      "name": "the attacker never rescales the lifted pair (d stays 1)",
+      "files": [
+        "src/attack/subfield.ts"
+      ],
+      "owner": "recovers seed run8-77",
+      "killed": true
+    },
+    {
+      "name": "decryption skips dividing by X mod 3",
+      "files": [
+        "src/attack/decrypt.ts"
+      ],
+      "owner": "recovers the message with the recovered multiple",
       "killed": true
     },
     {

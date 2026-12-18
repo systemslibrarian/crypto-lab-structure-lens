@@ -103,9 +103,19 @@ const MUTANTS = [
     'const hpLiftInv = embed(hp, step);']],
     'unit', 'src/attack/subfield.test.ts', 'recovers a key multiple at an overstretched q'],
   ['the referee ignores the y half of the key relation', [['src/attack/subfield.ts',
-    'if ((ag[i]! - b * y[i]!) % bq !== 0n) {',
-    'if ((ag[i]! - b * y[i]!) % bq === 0n) {']],
+    '  if (!equal(mul(a, g), scale(Y, b))) return null;',
+    '  if (false && !equal(mul(a, g), scale(Y, b))) return null;']],
     'unit', 'src/attack/subfield.test.ts', 'rejects a pair that is no multiple of the key'],
+  // The public rescale is what recovers keys outside ABD Theorem 2's
+  // coprimality hypothesis; without it those keys are reported as failures.
+  ['the attacker never rescales the lifted pair (d stays 1)', [['src/attack/subfield.ts',
+    '    d = (d / gcd(d, r.t)) * r.t;',
+    '    d = 1n;']],
+    'unit', 'src/attack/subfield.test.ts', 'recovers seed run8-77'],
+  ['decryption skips dividing by X mod 3', [['src/attack/decrypt.ts',
+    '  return modq(mul(modq(t, P), xInv), P);',
+    '  return modq(modq(t, P), P);']],
+    'unit', 'src/attack/decrypt.test.ts', 'recovers the message with the recovered multiple'],
 
   // ── Page verdicts, owned by the claims suite ───────────────────────────
   ['page: the independent count is reported as the cell count', [['src/structure/families.ts',

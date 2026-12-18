@@ -41,6 +41,7 @@ import {
 } from './structure/comparison';
 import { log2GaussianHeuristic, log2q, normLadder, rotationCheck, toyKeygen, type ToyKey } from './ntru/toy';
 import { OVERSTRETCHED_Q, attackKeygen, runSubfieldAttack } from './attack/subfield';
+import { bitsMatching, decryptWith, toyEncrypt } from './attack/decrypt';
 import { byId, errorNote, esc, kv, ms, retiredNote, verdict } from './ui/dom';
 import { readingSectionMarkup } from './reading';
 
@@ -638,8 +639,13 @@ function runQuantum(): void {
 /* ------------------------------------------------------------------ */
 
 const ATTACK_N = 128;
-/** The moderate option reuses Exhibit 2's modulus on purpose: same q, no attack. */
-const MODERATE_Q = ROT_Q;
+/**
+ * The small option reuses Exhibit 2's modulus, about 2^20. By Exhibit 4's own
+ * measure that is still far above the fatigue point at n = 128 (about 686),
+ * so the key is overstretched there too. What defeats the attack is its
+ * depth: norming down to degree m inflates the key past q itself.
+ */
+const SMALL_Q = ROT_Q;
 
 let attackRuns = 0;
 let attackKeysRecovered = 0;
@@ -651,31 +657,34 @@ function renderAttack(): string {
     'The subfield attack, run live',
     `This is the attack itself, not a description of it. The page generates a toy NTRU key at degree ${ATTACK_N}, norms ` +
       `the public key down into a subfield, builds the subfield lattice, and runs <em>exact integer LLL</em> on it — ` +
-      `every arithmetic operation in BigInt, nothing hidden. Then it lifts each reduced row back to the full ring and ` +
-      `hands the pair to a referee that either <strong>proves over the integers</strong> that the pair is a multiple of ` +
-      `the key, or rejects it. Choose the parameters and watch which world you are in.`,
+      `every arithmetic operation in BigInt, nothing hidden. Then it lifts each reduced row back to the full ring, ` +
+      `rescales it using public data only, and hands the pair to a referee that either <strong>proves over the ` +
+      `integers</strong> that the pair is a multiple of the key, or rejects it. When the referee accepts, the page ` +
+      `encrypts a message under the toy key and decrypts it with what the attacker recovered. Choose the parameters ` +
+      `and watch which world you are in.`,
     `<div class="controls">` +
       selectField('at-subfield', 'Subfield degree m', [['8', '8 (dimension 16, fast)'], ['16', '16 (dimension 32, patient)']], '8') +
       selectField(
         'at-q',
         'Modulus q',
-        [['overstretched', 'overstretched (q = 2^128 − 159)'], ['moderate', 'moderate (q ≈ 2^20)']],
+        [['overstretched', 'overstretched (q = 2^128 − 159)'], ['small', 'too small for this depth (q ≈ 2^20)']],
         'overstretched',
       ) +
       `</div><div class="controls"><button class="btn btn-primary" type="button" id="attack-run">Generate a toy key and attack it</button></div>`,
     `<p class="honesty-note" data-field="attack-honesty"><strong>What this does and does not show.</strong> The key is a ` +
       `toy the page generated itself, at a degree and modulus chosen to be overstretched on purpose — the regime where ` +
       `the published attack works. What the referee recovers is a multiple of that toy key and of nothing else: it ` +
-      `proves the relation a·f = b·x exactly over Z, with a small denominator b, before saying anything. No deployed ` +
-      `scheme runs parameters anywhere near this regime — Exhibit 4 puts them below the fatigue point.</p>`,
+      `proves a·f = b·X and a·g = b·Y exactly over Z, with a small denominator b, before saying anything, and the ` +
+      `message it decrypts is one the page itself encrypted. No deployed scheme runs parameters anywhere near this ` +
+      `regime — Exhibit 4 puts them below the fatigue point.</p>`,
   );
 }
 
 async function runAttack(): Promise<void> {
   begin('attack');
   const m = Number(byId<HTMLSelectElement>('at-subfield').value);
-  const moderate = byId<HTMLSelectElement>('at-q').value === 'moderate';
-  const q = moderate ? MODERATE_Q : OVERSTRETCHED_Q;
+  const small = byId<HTMLSelectElement>('at-q').value === 'small';
+  const q = small ? SMALL_Q : OVERSTRETCHED_Q;
   working('attack', 'Generating a toy key…');
   await frame();
   attackRuns++;
@@ -685,7 +694,59 @@ async function runAttack(): Promise<void> {
     await frame();
   });
   if (out.ok) attackKeysRecovered++;
-  const qLabel = moderate ? `${fmt(Number(MODERATE_Q))} (prime, ≈ 2^${fixed(log2q(MODERATE_Q), 0)})` : '2^128 − 159 (prime)';
+  // On success, the payoff: a ciphertext under the toy public key, decrypted
+  // with the attacker's X alone (chosen without the secret).
+  let decrypted: number | null = null;
+  if (out.ok && out.attackerX) {
+    const { message, c } = toyEncrypt(key.h, q, secureRandom);
+    const got = decryptWith(out.attackerX, c, q);
+    decrypted = got ? bitsMatching(got, message) : 0;
+  }
+  const qBits = log2q(q);
+  const qLabel = small ? `${fmt(Number(SMALL_Q))} (prime, ≈ 2^${fixed(qBits, 0)})` : '2^128 − 159 (prime)';
+  const point = fatiguePoint(ATTACK_N);
+  const b = out.relation ? out.relation.b : null;
+  const d = out.d;
+  let reading: string;
+  if (out.ok) {
+    reading =
+      `Reduction found a row of <strong>${fixed(out.log2ShortestRow, 1)} bits</strong> ` +
+      `in a lattice whose "typical" shortest vector is <strong>${fixed(out.log2Heuristic, 1)} bits</strong> — that gap is ` +
+      `the overstretched regime, and it is why the normed key surfaced. The referee then checked the attacker's pair ` +
+      `against the secret over the integers: a·f = b·X and a·g = b·Y exactly, with b = ${b}.` +
+      (d !== null && d > 1n
+        ? ` This key's two normed halves share a prime factor, so LLL returned a <em>fractional</em> multiple of the ` +
+          `normed key — the case Albrecht, Bai and Ducas's Theorem 2 excludes by hypothesis. The attacker scaled it by ` +
+          `d = ${d}, found from the public y alone by rational reconstruction.`
+        : '') +
+      (b !== null && b > 1n
+        ? ` b = ${b} means the pair is a fractional multiple of the key: f and g, or their norms, share a factor, and ` +
+          `the referee reports the denominator rather than hiding it.`
+        : '') +
+      ` A multiple of the key is enough to break the scheme, and the page shows it rather than says it: it encrypted ` +
+      `a random ${ATTACK_N}-bit message under the toy public key (textbook NTRU, c = 3·h·r + m mod q) and decrypted it ` +
+      `with the attacker's X alone — X·c mod q, then mod 3, then divided by X — getting ` +
+      `<strong>${decrypted ?? 0} of ${ATTACK_N}</strong> bits right.`;
+  } else if (out.log2NormedKey > out.log2Heuristic) {
+    reading =
+      `At this q the normed key is <strong>${fixed(out.log2NormedKey, 1)} bits</strong> ` +
+      `long — longer than the <strong>${fixed(out.log2Heuristic, 1)}-bit</strong> "typical" vector of its own lattice, ` +
+      `so the key is not unusually short and reduction has nothing to find: every lifted candidate was judged and ` +
+      `rejected.` +
+      (Number(q) > point
+        ? ` That is not because this q is safe. It sits about ${times(Number(q) / point)} above Exhibit 4's fatigue ` +
+          `point at n = ${ATTACK_N} (about ${fmt(Math.round(point))}), so by that measure this key is overstretched too. ` +
+          `What fails is this attack at this depth: ${out.r} norm-downs inflate the key to ` +
+          `${fixed(out.log2NormedKey, 1)} bits${out.log2NormedKey > qBits ? `, past q itself (${fixed(qBits, 1)} bits)` : ''} ` +
+          `— the trade Exhibit 3 measured, lost.`
+        : ` This is the same attack with q below Exhibit 4's fatigue point at n = ${ATTACK_N}.`);
+  } else {
+    reading =
+      `The normed key is <strong>${fixed(out.log2NormedKey, 1)} bits</strong>, below the ` +
+      `<strong>${fixed(out.log2Heuristic, 1)}-bit</strong> "typical" length, so reduction should have exposed it — yet ` +
+      `the referee accepted none of the ${out.candidatesChecked} lifted candidates. The page reports that as a failure ` +
+      `of this run and does not guess why.`;
+  }
   showResult(
     'attack',
     `<div class="verdict-row">` +
@@ -711,25 +772,19 @@ async function runAttack(): Promise<void> {
         ['LLL swaps', `<span data-field="at-swaps">${fmt(out.swaps)}</span>`],
         ['candidates checked', `<span data-field="at-candidates">${out.candidatesChecked}</span>`],
         ['accepted row', `<span data-field="at-idx">${out.idx ?? '—'}</span>`],
-        ['referee denominator b', `<span data-field="at-b">${out.relation ? String(out.relation.b) : '—'}</span>`],
+        ['public rescale d', `<span data-field="at-d">${d !== null ? String(d) : '—'}</span>`],
+        ['multiplier denominator b', `<span data-field="at-b">${b !== null ? String(b) : '—'}</span>`],
         [
           '‖a‖∞ of the relation',
           `<span data-field="at-max-a">${out.relation ? `≈ 2^${out.relation.maxAbsA.toString(2).length}` : '—'}</span>`,
         ],
+        [
+          'toy message decrypted with X',
+          `<span data-field="at-decrypt">${decrypted !== null ? `${decrypted} of ${ATTACK_N} bits` : '—'}</span>`,
+        ],
         ['LLL time', `<span data-field="at-lll-ms">${ms(out.lllMs)}</span>`],
       ]) +
-      (out.ok
-        ? `<p data-field="attack-reading">Reduction found a row of <strong>${fixed(out.log2ShortestRow, 1)} bits</strong> ` +
-          `in a lattice whose "typical" shortest vector is <strong>${fixed(out.log2Heuristic, 1)} bits</strong> — that gap is ` +
-          `the overstretched regime, and it is why the normed key surfaced. The referee then checked the lifted pair ` +
-          `against the secret over the integers: a·f = b·x exactly, with b = ${out.relation!.b} — the small denominator is ` +
-          `the Kirchner–Fouque overlattice effect, not an error. A multiple of the key is enough to break the scheme: ` +
-          `it decrypts.</p>`
-        : `<p data-field="attack-reading">At this q the normed key is <strong>${fixed(out.log2NormedKey, 1)} bits</strong> ` +
-          `long — longer than the <strong>${fixed(out.log2Heuristic, 1)}-bit</strong> "typical" vector of its own lattice, ` +
-          `so the key is not unusually short and reduction has nothing to find: every lifted candidate was judged and ` +
-          `rejected. This is the same attack, one parameter too small, failing for exactly the reason Exhibit 3 ` +
-          `measured.</p>`),
+      `<p data-field="attack-reading">${reading}</p>`,
   );
 }
 

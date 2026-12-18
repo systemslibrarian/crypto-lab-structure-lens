@@ -128,11 +128,11 @@ export const READING_DATA = {
     attack: [
       {
         paper: 'abd16',
-        why: 'Section 3.1 defines norming down and the subfield lattice; Section 3.2, Theorem 2, proves that in the overstretched regime the short vectors of that lattice are multiples of the normed key; Section 3.3, equation 20, is the lift this exhibit runs. The conclusion reports the largest instance broken: n = 2^12, q ≈ 2^190, LLL in dimension 512.',
+        why: 'Section 3.1 defines norming down and the subfield lattice; Section 3.2, Theorem 2, proves that when the ideals \u27e8f\u2032\u27e9 and \u27e8g\u2032\u27e9 are coprime, every vector of that lattice shorter than q/\u2016(f\u2032, g\u2032)\u2016 is a multiple of the normed key. That hypothesis fails for a few percent of this exhibit\u2019s keys, which is why the attacker rescales the lifted pair. Section 3.3, equation 20, is the lift this exhibit runs. The conclusion reports the largest instance broken: n = 2^12, q ≈ 2^190, LLL in dimension 512.',
       },
       {
         paper: 'kf17',
-        why: 'Section 3 on non-primitive sublattices and the overlattice trick: the lattice can contain the key divided by a small integer, which is why this exhibit\u2019s referee searches denominators b = 1, 2, 4, \u2026 before accepting a candidate.',
+        why: 'Section 3 projects the attack onto a subring rather than a subfield and shows it works for large q in any ring, so the trade this exhibit makes is not special to subfields; Section 2\u2019s Lattice Analysis paragraph is where the key\u2019s shifts are noted to span a sublattice of small volume.',
       },
     ],
     honesty: [

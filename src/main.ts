@@ -483,7 +483,7 @@ async function runNorming(): Promise<void> {
       `exchange favourable. Albrecht, Bai and Ducas's largest broken instance was n = 2<sup>12</sup> with q ≈ 2<sup>190</sup>, ` +
       `reducing in dimension 512: about 120 hours, single-threaded. Kirchner and Fouque then showed a subring variant that ` +
       `works in <em>any</em> ring for large q, so picking a ring without subfields is not by itself a defence. ` +
-      `<strong>Exhibit 7 runs this attack live</strong> — on a toy key this page generates itself, at a degree and ` +
+      `<strong>Exhibit 6 runs this attack live</strong> — on a toy key this page generates itself, at a degree and ` +
       `modulus chosen to be overstretched on purpose, with a referee that proves over the integers what was recovered.</p>`,
   );
 }
@@ -635,7 +635,7 @@ function runQuantum(): void {
 }
 
 /* ------------------------------------------------------------------ */
-/* Exhibit 7 — the subfield attack, run live                            */
+/* Exhibit 6 — the subfield attack, run live                            */
 /* ------------------------------------------------------------------ */
 
 const ATTACK_N = 128;
@@ -653,7 +653,7 @@ let attackKeysRecovered = 0;
 function renderAttack(): string {
   return section(
     'attack',
-    'EXHIBIT 7',
+    'EXHIBIT 6',
     'The subfield attack, run live',
     `This is the attack itself, not a description of it. The page generates a toy NTRU key at degree ${ATTACK_N}, norms ` +
       `the public key down into a subfield, builds the subfield lattice, and runs <em>exact integer LLL</em> on it — ` +
@@ -789,13 +789,13 @@ async function runAttack(): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Exhibit 6 — what this lab does not show                             */
+/* Exhibit 7 — what this lab does not show                             */
 /* ------------------------------------------------------------------ */
 
 function renderHonesty(): string {
   return section(
     'honesty',
-    'EXHIBIT 6',
+    'EXHIBIT 7',
     'What this lab does not show',
     `The negative claim, stated and then demonstrated: <strong>nothing on this page establishes that any deployed scheme is ` +
       `weak, and the only key it ever recovers is a toy key the page generated itself.</strong> Press the button and the ` +
@@ -831,7 +831,7 @@ function runHonesty(): void {
       ]) +
       `<p class="negative-claim" data-field="negative-claim">` +
       `<strong>This lab measures structure, and it performs exactly one piece of cryptanalysis.</strong> The subfield ` +
-      `attack of Exhibit 7 runs on a toy key the page generated itself, at a degree and modulus chosen to be ` +
+      `attack of Exhibit 6 runs on a toy key the page generated itself, at a degree and modulus chosen to be ` +
       `overstretched on purpose; what it recovers is a multiple of that toy key and of nothing else. It runs no other ` +
       `reduction and attacks no one's key: the deployed schemes in Exhibit 5 have parameters below the fatigue point of ` +
       `Exhibit 4, and its toy parameters (degree ${D}–128 against deployed 256–1024) are far too small to say anything ` +

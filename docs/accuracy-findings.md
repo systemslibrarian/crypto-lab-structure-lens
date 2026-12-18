@@ -55,7 +55,7 @@ Fixed: every mention reads "to be FN-DSA in FIPS 206; not published, not even as
   and sampling in general lattices, LWE and SIS are not treated, and that the bounds give no
   sub-exponential bound for LWE and SIS.
 
-## Checked for the live attack exhibit (Exhibit 7), added 18 December 2026
+## Checked for the live attack exhibit (Exhibit 6), added 18 December 2026
 
 - **The subfield lattice and the norming-down step** — Albrecht, Bai and Ducas §3.1: the relative norm
   N(a) = a(x)·a(−x) maps the public key into the subfield, and the lattice built from the normed
@@ -86,7 +86,7 @@ Fixed: every mention reads "to be FN-DSA in FIPS 206; not published, not even as
   Miller–Rabin bases); `src/ring/primes.ts` is only deterministic below 2^81, so the constant is
   hardcoded in `src/attack/subfield.ts` with this note.
 
-## Corrected after a hostile review of Exhibit 7, 18 December 2026
+## Corrected after a hostile review of Exhibit 6, 18 December 2026
 
 The attack was run 150 times at the page's default parameters (n = 128, m = 8, q = 2^128 − 159,
 seeds `run8-0` … `run8-149`) and every failure was diagnosed. Five findings, all fixed in code:

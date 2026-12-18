@@ -493,7 +493,7 @@ async function press(page: Page, id: string, settled: string): Promise<void> {
  * link; Exhibit 1's grid for all four families and a selected cell; Exhibit 2
  * for one rotation, all rotations and the retirement; Exhibit 3's ladder, its
  * refusal and a second degree; Exhibit 4 for both Falcon parameter sets;
- * Exhibit 5; Exhibit 6 before and after the others have run; hover and focus.
+ * Exhibit 5; Exhibit 7 before and after the others have run; hover and focus.
  */
 export async function driveAllStates(page: Page, label: string): Promise<void> {
   const scanAt = (s: string): Promise<void> => scan(page, `${label} / ${s}`);
@@ -505,9 +505,9 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   await expect(page.locator('a.cl-skip-link')).toBeFocused();
   await scanAt('the shared skip link focused');
 
-  // Exhibit 6 first, in its nothing-has-run state.
+  // Exhibit 7 first, in its nothing-has-run state.
   await press(page, '#honesty-run', '[data-verdict="measured-not-broken"]');
-  await scanAt('6: the limitation with no exhibit run yet');
+  await scanAt('7: the limitation with no exhibit run yet');
 
   // Exhibit 1: build, then each family, then a selected cell.
   await press(page, '#grids-run', '[data-verdict="ring-is-multiplication"]');
@@ -560,23 +560,23 @@ export async function driveAllStates(page: Page, label: string): Promise<void> {
   await press(page, '#quantum-run', '[data-verdict="degree-fixed-rank-varies"]');
   await scanAt('5: what each result does and does not establish');
 
-  // Exhibit 7: the attack at m = 8, overstretched, then at the small q (where it
+  // Exhibit 6: the attack at m = 8, overstretched, then at the small q (where it
   // fails), then overstretched again so the final honesty state is coherent.
   // m = 16 is deliberately not driven here: it takes about a minute of LLL.
   await press(page, '#attack-run', '[data-verdict="attack-outcome"]');
-  await scanAt('7: a toy key recovered at the overstretched modulus');
+  await scanAt('6: a toy key recovered at the overstretched modulus');
   await page.locator('#at-q').selectOption('small');
   await expect(page.locator('#attack-result .retired')).toBeVisible();
-  await scanAt('7: retired by a parameter change');
+  await scanAt('6: retired by a parameter change');
   await press(page, '#attack-run', '[data-verdict="attack-outcome"]');
-  await scanAt('7: the same attack failing at a modulus too small for its depth');
+  await scanAt('6: the same attack failing at a modulus too small for its depth');
   await page.locator('#at-q').selectOption('overstretched');
   await press(page, '#attack-run', '[data-verdict="attack-outcome"]');
-  await scanAt('7: back at the overstretched modulus');
+  await scanAt('6: back at the overstretched modulus');
 
-  // Exhibit 6 again, now with every exhibit reporting.
+  // Exhibit 7 again, now with every exhibit reporting.
   await press(page, '#honesty-run', '[data-verdict="measured-not-broken"]');
-  await scanAt('6: the limitation beside six reporting exhibits');
+  await scanAt('7: the limitation beside six reporting exhibits');
 
   // Hover and focus.
   await page.locator('#honesty-run').hover();

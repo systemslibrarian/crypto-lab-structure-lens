@@ -330,7 +330,7 @@ test.describe('Exhibit 5 — the quantum results', () => {
   });
 });
 
-test.describe('Exhibit 6 — the negative claim (template section 4.1d)', () => {
+test.describe('Exhibit 7 — the negative claim (template section 4.1d)', () => {
   /**
    * The negative claim: this lab measures structure and performs exactly one
    * piece of cryptanalysis — on a toy key it generated itself, and on nothing
@@ -398,7 +398,7 @@ test.describe('Exhibit 6 — the negative claim (template section 4.1d)', () => 
   });
 });
 
-test.describe('Exhibit 7 — the subfield attack', () => {
+test.describe('Exhibit 6 — the subfield attack', () => {
   /**
    * The attack's own claims, tested the way the rest of the lab is: against
    * two values the page printed, or re-derived by a route the attack itself

@@ -48,9 +48,9 @@ note in the UI: attack cost, realistic parameters, and any claim beyond the toy 
    by rotating the secret — and compared.
 4. No figure on the page is quoted from memory: either it is computed in this run, or it is labelled
    with the specification it came from.
-5. The page performs exactly one piece of cryptanalysis — the subfield attack of Exhibit 7 — and
+5. The page performs exactly one piece of cryptanalysis — the subfield attack of Exhibit 6 — and
    only on a key it generated itself. The referee proves the recovered relation over the integers
-   before the page claims a recovery, and Exhibit 6 asserts the scope of that claim while every
+   before the page claims a recovery, and Exhibit 7 asserts the scope of that claim while every
    other verdict reports success.
 
 Where an invariant conflicts with a feature, the invariant wins: this is why the attack runs only
@@ -90,7 +90,7 @@ panel (this lab ships none) and more families in `src/structure/families.ts`, wh
   subfield attack live on toy overstretched parameters. It was cut: the exhibits measure the two
   structural facts the attack rests on and quote what the attack cost in the paper, which teaches the
   same mechanism without this lab performing key recovery.
-  **Completed 18 December 2026:** the attack now runs live as Exhibit 7, on a key the page generates
+  **Completed 18 December 2026:** the attack now runs live as Exhibit 6, on a key the page generates
   itself at deliberately overstretched toy parameters, with an exact-integer referee proving the
   recovered multiple over Z before the page claims it. Every scoping note above still holds: it
   attacks no deployed scheme and no key but its own.

@@ -16,10 +16,10 @@ cyclotomic extension, and the Gaussian heuristic. Parameter figures for ML-KEM, 
 are quoted from the specifications and labelled as such.
 
 **Security model: none.** This is not a cryptanalysis tool and not production crypto. The one piece of
-cryptanalysis it performs — Exhibit 7's subfield attack — runs exact integer LLL on a toy
+cryptanalysis it performs — Exhibit 6's subfield attack — runs exact integer LLL on a toy
 overstretched NTRU key the page generates itself, and what its referee recovers is a multiple of that
 toy key and of nothing else. Its toy degrees (16 to 128) are far below the deployed 256 to 1024, and
-nothing it computes bears on any real scheme's security. Exhibit 6 states that limitation on the page
+nothing it computes bears on any real scheme's security. Exhibit 7 states that limitation on the page
 and the claims suite asserts it is visible while every other verdict reports success.
 
 ### What it does NOT prove
@@ -51,9 +51,7 @@ and the claims suite asserts it is visible while every other verdict reports suc
    10^50 times above it.
 5. **What the quantum results say** — the exposure of each family beside what its source does *not*
    establish, and the deployed parameters quoted from each specification.
-6. **What this lab does not show** — the negative claim, demonstrated: every verdict above reporting
-   success while the limitation is on screen at the same time.
-7. **The subfield attack, run live** — the Albrecht–Bai–Ducas attack itself, not a description of it:
+6. **The subfield attack, run live** — the Albrecht–Bai–Ducas attack itself, not a description of it:
    the page generates a toy NTRU key at degree 128, norms the public key into a subfield, runs exact
    integer LLL on the subfield lattice, lifts each reduced row back, rescales it from public data
    only, and hands every candidate to a referee that either proves a·f = b·X and a·g = b·Y exactly
@@ -62,6 +60,8 @@ and the claims suite asserts it is visible while every other verdict reports suc
    At q ≈ 2^20 the same attack fails — not because that q is safe (it is far above Exhibit 4's
    fatigue point at n = 128) but because norming down that far inflates the key past q itself, the
    trade Exhibit 3 measured, and the page says so.
+7. **What this lab does not show** — the negative claim, demonstrated: every verdict above reporting
+   success while the limitation is on screen at the same time.
 
 ## When to Use It
 
@@ -80,7 +80,7 @@ and the claims suite asserts it is visible while every other verdict reports suc
 
 Build four matrices from a fresh seed and click through the families; generate a key and walk its
 rotations; run the norm ladder at three degrees; compare both Falcon sets and the broken instance
-against the threshold; then press Exhibit 6 to see every green check beside what it does not prove.
+against the threshold; then press Exhibit 7 to see every green check beside what it does not prove.
 
 ## What Can Go Wrong
 

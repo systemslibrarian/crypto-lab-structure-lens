@@ -1,6 +1,6 @@
 {
-  "recordedAt": "2026-12-18T10:48:17.529Z",
-  "baselineArtifactSha256": "7b781d903874de078f382fe4309584f9938c596d839deb607865c4611f042c3e",
+  "recordedAt": "2026-12-18T13:00:36.059Z",
+  "baselineArtifactSha256": "033f94acd6b6955f3d4de20780333e3e5ebed6836c660cc56b5d101ae3e50e14",
   "mutants": [
     {
       "name": "normDown squares instead of applying x -> -x",
@@ -96,6 +96,46 @@
         "src/structure/comparison.ts"
       ],
       "owner": "sits far above Falcon",
+      "killed": true
+    },
+    {
+      "name": "LLL never swaps: the Lovasz condition is dropped (delta = 0)",
+      "files": [
+        "src/lattice/lll.ts"
+      ],
+      "owner": "finds the planted shortest vector",
+      "killed": true
+    },
+    {
+      "name": "the LLL swap update flips the sign of t²",
+      "files": [
+        "src/lattice/lll.ts"
+      ],
+      "owner": "keeps the Gram determinants",
+      "killed": true
+    },
+    {
+      "name": "the subfield lattice negates h′ in its rows",
+      "files": [
+        "src/attack/subfield.ts"
+      ],
+      "owner": "every basis row satisfies the subfield relation",
+      "killed": true
+    },
+    {
+      "name": "the lift multiplies by L(h′) instead of its inverse",
+      "files": [
+        "src/attack/subfield.ts"
+      ],
+      "owner": "recovers a key multiple at an overstretched q",
+      "killed": true
+    },
+    {
+      "name": "the referee ignores the y half of the key relation",
+      "files": [
+        "src/attack/subfield.ts"
+      ],
+      "owner": "rejects a pair that is no multiple of the key",
       "killed": true
     },
     {

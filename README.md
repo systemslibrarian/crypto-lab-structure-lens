@@ -145,12 +145,14 @@ npm run test:mutations   # every verdict-owning condition, mutated and killed
 - **25 mutants, 25 killed.** Each inverts one condition that owns a
   verdict, must change the production build, and must be killed by its named owning test — including
   the negative claim in both directions: deleting the limitation fails assertion 3, and breaking a
-  check inside its fixture fails assertion 2. Five of the mutants own the attack: the unreduced
-  basis, the LLL swap update, the negated subfield-lattice rows, the inverted lift, and the referee's
-  y-half check. `mutation-evidence.json` records the full 20-mutant run as it stood before the
-  attack exhibit existed; the five attack mutants are verified in CI by
-  `node scripts/mutations.mjs --unit`, and the full end-to-end mutation re-run is recorded by the
-  owner on their machine.
+  check inside its fixture fails assertion 2. Five of the mutants own the attack: the dropped Lovász
+  condition (δ = 0, so LLL never swaps), the LLL swap update, the negated subfield-lattice rows,
+  the inverted lift, and the referee's y-half check. `mutation-evidence.json` records the full
+  25-mutant run — 17 unit-owned and 8 page-owned — made on the owner's machine on 18 December 2026
+  against commit `39c153c`, every mutant killed and the sources and build restored. CI re-checks the
+  17 unit-owned mutants on every push with `node scripts/mutations.mjs --unit`; the 8 page-owned
+  mutants each rebuild and re-run the claims suite against a browser, which is why that pass is the
+  owner's to run.
 
 Known-answer tests: none, and that absence is the honest statement. This lab implements no standard
 primitive with published vectors; it builds illustrative matrices and toy keys. What stands in for

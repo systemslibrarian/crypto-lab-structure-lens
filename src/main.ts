@@ -643,7 +643,7 @@ function renderQuantum(): string {
     'quantum',
     'EXHIBIT 5',
     'What the quantum results say',
-    `Two results get quoted loosely and are worth stating precisely. The principal-ideal work gives a quantum ` +
+    `Quantum computers already exist. Q-Day would require hardware capable of compromising deployed public-key systems. A theorem about an algorithm does not demonstrate that a machine can run it at that scale. The principal-ideal work gives a quantum ` +
       `polynomial-time algorithm for approximate SVP on <em>principal ideal</em> lattices — its own authors write that it does ` +
       `not appear to affect Ring-LWE's foundation. The November 2026 algorithms are quasi-polynomial in the rank over Z and ` +
       `cover module rank at most polylogarithmic in the ring degree; the paper states plainly that they are ` +
